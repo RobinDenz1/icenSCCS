@@ -2,33 +2,73 @@
 ## the log-likelihood given the event times
 loglik_const <- function(beta, d11, d01, d10, d00) {
   theta <- exp(beta)
-  sum(log(d01 + theta * d11) - log((d01 + d00) + theta * (d11 + d10)))
+  return(sum(log(d01 + theta * d11) - log((d01 + d00) + theta * (d11 + d10))))
 }
 
-## full fitting function that just maximizes the negative log-likelihood
-fit_ic_sccs_const <- function(d_periods, optim_method="BFGS", ...) {
+## full fitting function that just maximizes the likelihood
+## assuming a constant baseline hazard function
+fit_ic_sccs_const <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
+                              conf_level=0.95, ...) {
   
-  fit <- optim(
+  # run numerical optimization
+  fit <- stats::optim(
     par = 0,
     fn = function(beta) {
       -loglik_const(beta, d11=d_periods$d11, d10=d_periods$d10,
                     d01=d_periods$d01, d00=d_periods$d00)
     },
     method = optim_method,
-    hessian = TRUE,
+    hessian = conf_int,
     control = list(...)
   )
-
-  beta_hat <- fit$par
-  se_beta <- sqrt(1 / fit$hessian)
   
+  # check convergence
+  if (fit$convergence != 0) {
+    warning("Optimization did not converge: ", fit$message, call.=FALSE)
+  }
+  
+  # main effect
+  beta_hat <- fit$par
+  
+  if (conf_int) {
+    
+    # standard error
+    se_beta <- sqrt(1 / fit$hessian[1,1])
+    
+    # wald test
+    z_beta <- beta_hat / se_beta
+    p_value <- 2 * stats::pnorm(-abs(z_beta))
+    
+    # confidence interval on log-scale
+    beta_lower <- beta_hat + stats::qnorm((1 - conf_level) / 2) * se_beta
+    beta_upper <- beta_hat + stats::qnorm(1 - (1 - conf_level) / 2) * se_beta
+    
+    # confidence interval on RR scale
+    RR_lower <- exp(beta_lower)
+    RR_upper <- exp(beta_upper)
+  } else {
+    se_beta <- z_beta <- p_value <- beta_lower <- beta_upper <-
+      RR_lower <- RR_upper <- NULL
+  }
+  
+  # put together output
   out <- list(
     beta = beta_hat,
     RR = exp(beta_hat),
     SE = se_beta,
-    lower = exp(beta_hat - 1.96 * se_beta),
-    upper = exp(beta_hat + 1.96 * se_beta)
+    CI_beta = c(lower=beta_lower, upper=beta_upper),
+    CI_RR = c(lower=RR_lower, upper=RR_upper),
+    z = z_beta,
+    p_value = p_value,
+    lambda = NULL,
+    gamma = NULL,
+    hessian = fit$hessian,
+    vcov = NULL,
+    logLik = -fit$value,
+    convergence = fit$convergence,
+    message = fit$message
   )
+  
   return(out)
 }
 
@@ -50,20 +90,28 @@ loglik_strat <- function(par, obj) {
 
 ## full fitting function that just maximizes the negative log-likelihood,
 ## assuming a piece-wise constant baseline hazard, or using splines
-fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", ...) {
+fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
+                              conf_level=0.95, kind="piecewise", ...) {
   
+  # final data preparation
   K <- max(d_periods$k)
   obj <- prepare_ic_sccs(d_periods=d_periods, K=K)
   
-  fit <- optim(
+  # run numerical optimization
+  fit <- stats::optim(
     par = c(0, rep(0, K-1)),
     fn = function(par) {
       -loglik_strat(par, obj=obj)
     },
     method = optim_method,
-    hessian = FALSE,
+    hessian = conf_int,
     control = list(...)
   )
+  
+  # check convergence
+  if (fit$convergence != 0) {
+    warning("Optimization did not converge: ", fit$message, call.=FALSE)
+  }
   
   # exposure effect
   beta_hat <- fit$par[1]
@@ -71,13 +119,59 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", ...) {
   # relative baseline hazards
   lambda_hat <- c(1, exp(fit$par[-1]))
   
+  # try to estimate variance-covariance matrix
+  if (conf_int) {
+    vcov <- tryCatch(
+      solve(fit$hessian),
+      error = function(e) {
+        stop("Could not invert the Hessian. ",
+             "The observed information may be singular or ill-conditioned.",
+             call.=FALSE)
+        }
+    )
+    vcov <- (vcov + t(vcov)) / 2
+    se_beta <- sqrt(vcov[1, 1])
+    
+    # wald test
+    z_beta <- beta_hat / se_beta
+    p_value <- 2 * stats::pnorm(-abs(z_beta))
+    
+    # confidence interval on log-scale
+    beta_lower <- beta_hat + stats::qnorm((1 - conf_level) / 2) * se_beta
+    beta_upper <- beta_hat + stats::qnorm(1 - (1 - conf_level) / 2) * se_beta
+    
+    # confidence interval on RR scale
+    RR_lower <- exp(beta_lower)
+    RR_upper <- exp(beta_upper)
+  } else {
+    vcov <- se_beta <- z_beta <- p_value <- beta_lower <- beta_upper <-
+      RR_lower <- RR_upper <- NULL
+  }
+  
+  if (kind=="piecewise") {
+    lambda <- lambda_hat
+    gamma <- NULL
+  } else if (kind=="spline") {
+    lambda <- NULL
+    gamma <- lambda_hat
+  }
+  
+  # put together output
   out <- list(
     beta = beta_hat,
     RR = exp(beta_hat),
-    lambda = lambda_hat,
+    SE = se_beta,
+    CI_beta = c(lower=beta_lower, upper=beta_upper),
+    CI_RR = c(lower=RR_lower, upper=RR_upper),
+    z = z_beta,
+    p_value = p_value,
+    lambda = lambda,
+    gamma = gamma,
+    hessian = fit$hessian,
+    vcov = vcov,
+    logLik = -fit$value,
     convergence = fit$convergence,
-    message = fit$message,
-    logLik = -fit$value
+    message = fit$message
   )
   
   return(out)

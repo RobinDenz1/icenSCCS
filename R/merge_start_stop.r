@@ -13,6 +13,7 @@
 #' @importFrom data.table rbindlist
 #' @importFrom data.table shift
 #' @importFrom data.table uniqueN
+#' @importFrom data.table is.data.table
 merge_start_stop <- function(x, y, ..., dlist, by, start="start",
                              stop="stop", all=FALSE, all.x=all, all.y=all,
                              first_time=NULL, last_time=NULL,

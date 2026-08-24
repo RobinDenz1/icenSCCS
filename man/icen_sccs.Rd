@@ -5,11 +5,12 @@
 Self-Controlled Case Series with Interval-Censored Events
 }
 \description{
-This function can be used to apply the self-controlled case series method, originally proposed by Farrington (1995) with interval-censored events and exact exposure times. Interval-censored event means, that the exact timing of the events of interest is not known. Instead, only intervals during which the event has occured are measured. See details.
+This function can be used to apply the self-controlled case series (SCCS) method, originally proposed by Farrington (1995) with interval-censored events and exact exposure times. Interval-censored event means, that the exact timing of the events of interest is not known. Instead, only intervals during which the event has occured are measured. See details.
 }
 \usage{
 icen_sccs(exposures, events, id, risk_period, max_t,
           time="time", start="start", stop="stop",
+          conf_int=TRUE, conf_level=0.95,
           basehaz="constant", cuts=NULL, knots=NULL,
           degree=3, optim_method="BFGS", ...)
 }
@@ -38,6 +39,12 @@ A single character string, specifying the column containing the left side of the
   \item{stop}{
 A single character string, specifying the column containing the right side of the censoring intervals in \code{events}.
   }
+  \item{conf_int}{
+Either \code{TRUE} or \code{FALSE}, specifying whether confidence intervals, p-values and associated statistics should be calculated. This is done based on the Hessian returned by \code{\link[stats]{optim}} with \code{hessian=TRUE}. If users are not interested in such statistics, setting this argument to \code{FALSE} may safe some computation time.
+  }
+  \item{conf_level}{
+A single number between 0 and 1, specifying the confidence level of the estimated confidence interval if \code{conf_int=TRUE}.
+  }
   \item{basehaz}{
 A single character string, specifying how the baseline hazard should be modelled in the likelihood. Allowed values are: \code{"constant"}, in which case the baseline hazard is assumed to be constant over time, \code{"piecewise"}, in which case the baseline hazard is assumed to be piece-wise constant over time and \code{"spline"}, in which case the baseline hazard is assumed to be smooth over time and modelled using M-splines. If \code{basehaz="piecewise"}, the \code{cuts} argument also needs to be specified. If \code{basehaz="spline"}, the \code{knots} and \code{degree} arguments should also be specified.
   }
@@ -58,9 +65,19 @@ Further arguments passed to the \code{control} argument of the \code{\link[stats
   }
 }
 \details{
+Because the standard SCCS is based on a conditional likelihood of event time intensities, the extension to interval-censored events is fairly straightforward conceptually. In a standard SCCS, under a constant baseline hazard (e.g. an event intensity that does not vary over time), the contribution to the likelihood for a single individual \eqn{i} with \eqn{K_i} observed events is given as:
 
+\deqn{L_i(\beta) = \displaystyle \prod_{j = 1}^{K_i} \frac{\displaystyle \lambda_i(T_{ij})}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.}
 
+where \eqn{\beta} is the exposure effect of interest on the log-scale, \eqn{\lambda_i(t)} is the event intensity, \eqn{T_{ij}} is the exact event time for event \eqn{j} and \eqn{\mathcal{T}_i} is the maximum observation time of the individual. If the event is interval-censored instead, \eqn{T_{ij}} are not observed directly. Instead we only observe intervals:
 
+\deqn{C_{ij} = (G_{ij}, H_{ij}], \quad j = 1, ..., K_i.}
+
+The individual likelihood contribution can then be defined as:
+
+\deqn{L_i(\beta) = \displaystyle \prod_{j = 1}^{K_i} \frac{\displaystyle \int_{G_{ij}}^{H_{ij}} \lambda_i(t) dt}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.}
+
+Under some assumptions, the required integrals can be calculated directly from the data. The concrete equations and how time-varying baseline hazards are handled is explained in detail in the associated paper.
 }
 \author{
 Robin Denz
@@ -69,17 +86,34 @@ Robin Denz
 Returns a \code{icenSCCS} object, containing the following objects:
 
 \itemize{
-  \item{\code{d_periods}: }
+  \item{\code{d_periods}: A \code{data.table} containing the supplied data in a period form used for optimizing the likelihood.}
   \item{\code{inputs}: A \code{list} containing the arguments supplied by the user.}
+  \item{\code{beta}: The estimated beta coefficient for the exposure effect.}
+  \item{\code{RR}: Equivalent to \code{exp(beta)}.}
+  \item{\code{SE}: Standard error for the estimated \code{beta}.}
+  \item{\code{CI_beta}: Confidence interval for \code{beta}.}
+  \item{\code{CI_RR}: Confidence interval for \code{RR}.}
+  \item{\code{z}: Z-value used for calculation of the p-value.}
+  \item{\code{p_value}: P-value for a test whether \code{beta = 0}.}
+  \item{\code{lambda}: If \code{basehaz="piecewise"}, the estimated \eqn{\lambda} values.}
+  \item{\code{gamma}: If \code{basehaz="spline"}, the estimated \eqn{\gamma} values.}
+  \item{\code{hessian}: The numerically differentiated Hessian matrix returned by \code{\link[stats]{optim}}.}
+  \item{\code{vcov}: The variance covariance matrix estimated using the Hessian matrix.}
+  \item{\code{logLik}: The final log-likelihood.}
+  \item{\code{convergence}: An integer code. 0 indicates successful completion, other codes indicate non-convergence as described in the documentation of \code{\link[stats]{optim}}.}
+  \item{\code{message}: A character string giving additional information returned by the optimizier, or \code{NULL}.}
 }
 
+If \code{conf_int=FALSE}, all objects associated with statistical inference (confidence intervals, standard errors etc.) will be \code{NULL}.
 }
 \seealso{
-\code{\link{summary.icenSCCS}}, \code{\link{plot.icenSCCS}}
+\code{\link[icenSCCS]{sim_example_data}}
 }
 \references{
-TODO
+Farrington, C. Paddy (1995). "Relative Incidence Estimation from Case Series for Vaccine Safety Evaluation". In: Biometrics 51.1, pp. 228–235. doi: 10.2307/2533328.
+
+Farrington, Paddy, Heather Whitaker, and Yonas Ghebremichael Weldeselassie (2018). Self-Controlled Case Series Studies: A Modelling Guide with R. Boca Raton: CRC Press.
 }
 \examples{
-
+# TODO
 }

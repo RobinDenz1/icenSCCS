@@ -1,7 +1,7 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^LICENSE\.md$
-^TODO.txt
+^TODOs.txt
 ^codemeta\.json$
 ^README\.Rmd$
 ^_pkgdown\.yml$

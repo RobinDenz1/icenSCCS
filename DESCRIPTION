@@ -13,7 +13,8 @@ URL: https://github.com/RobinDenz1/icenSCCS,
 BugReports: https://github.com/RobinDenz1/icenSCCS/issues
 Imports:
 	data.table (>= 1.15.0),
-	splines2
+	splines2,
+	simDAG
 Suggests:
     knitr,
     rmarkdown,

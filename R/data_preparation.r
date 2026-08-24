@@ -6,6 +6,8 @@
 #' @importFrom data.table merge.data.table
 prepare_times <- function(ltimes) {
   
+  .id_event <- .id <- NULL
+  
   # new id for id - event combinations
   ltimes$d_events[, .id_event := paste0(.id, "_", seq_len(.N)), by=.id]
   
@@ -14,9 +16,9 @@ prepare_times <- function(ltimes) {
     ltimes$d_exposures,
     ltimes$d_events[, c(".id", ".id_event")],
     by=".id",
-    allow.cartesian=TRUE,
-    all.x=TRUE,
-    all.y=FALSE
+    allow.cartesian = TRUE,
+    all.x = TRUE,
+    all.y = FALSE
   )
   
   # replace .id with .id_event
@@ -36,6 +38,8 @@ prepare_times <- function(ltimes) {
 #' @importFrom data.table setkey
 #' @importFrom data.table .N
 get_full_start_stop <- function(d_exposures, d_events, tau, max_t, cuts=NULL) {
+  
+  .start <- .stop <- .time <- A <- Y <- k <- .id <- dur <- NULL
   
   # create exposure periods
   d_exposures[, .start := .time]
@@ -79,6 +83,8 @@ get_full_start_stop <- function(d_exposures, d_events, tau, max_t, cuts=NULL) {
 #' @importFrom data.table dcast
 get_period_data <- function(data) {
   
+  . <- dur <- strata <- A <- Y <- NULL
+  
   if ("k" %in% colnames(data)) {
     d_times <- data[, .(value = sum(dur)), by=c(".id", "A", "Y", "k")]
     d_times[, strata := paste0("d", A, Y)]
@@ -103,6 +109,8 @@ get_period_data <- function(data) {
 #' @importFrom data.table dcast
 #' @importFrom data.table setorder
 get_mspline_data <- function(data, knots, degree, boundary_knots) {
+  
+  . <- .SD <- .id <- A <- Y <- strata <- k <- basis <- NULL
   
   # calculate the integrated M-spline basis at every
   # start and stop time appearing in the data.

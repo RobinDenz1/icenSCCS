@@ -17,7 +17,7 @@ warnifnotm <- function(assert, ...) {
 ## input checks for the icen_sccs() function
 check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
                                    time, start, stop, basehaz, cuts, knots,
-                                   degree) {
+                                   degree, conf_int, conf_level) {
   
   # supplied data.frames have correct format
   stopifnotm(is.data.frame(exposures) && ncol(exposures)==2,
@@ -64,6 +64,9 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
                max_t > 0, "'max_t' must be a single number > 0.")
   stopifnotm(length(degree)==1 && is.numeric(degree) &&
                degree > 0, "'degree' must be a single number > 0.")
+  stopifnotm(length(conf_level)==1 && is.numeric(conf_level) &&
+               conf_level >= 0 && conf_level <= 1,
+             "'conf_level' must be a single number between 0 and 1.")
   # basehaz
   stopifnotm(length(basehaz)==1 && is.character(basehaz) &&
                basehaz %in% c("constant", "piecewise", "spline"),
@@ -75,4 +78,26 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # knots
   stopifnotm(is.null(knots) | (is.numeric(knots) && length(knots) > 1),
              "'knots' must be a numeric vector or NULL.")
+  # conf_int
+  stopifnotm(length(conf_int)==1 && is.logical(conf_int),
+             "'conf_int' must be either TRUE or FALSE.")
+}
+
+## input checks for the sim_example_data() function
+check_inputs_sim_example_data <- function(n, rr, basehaz, cens_width, max_t,
+                                          risk_period) {
+  
+  stopifnotm(length(n)==1 && is.numeric(n) && n > 0,
+             "'n' must be a single positive number.")
+  stopifnotm(length(rr)==1 && is.numeric(rr) && rr > 0,
+             "'rr' must be a single positive number.")
+  stopifnotm(length(cens_width)==1 && is.numeric(cens_width) && cens_width > 0,
+             "'cens_width' must be a single positive number.")
+  stopifnotm(length(max_t)==1 && is.numeric(max_t) && max_t > 0,
+             "'max_t' must be a single positive number.")
+  stopifnotm(length(risk_period)==1 && is.numeric(risk_period) && 
+               risk_period > 0, "'max_t' must be a single positive number.")
+  stopifnotm(length(basehaz)==1 && is.character(basehaz) &&
+               basehaz %in% c("constant", "piecewise", "smooth"),
+             "'basehaz' must be either 'constant', 'piecewise' or 'smooth'.")
 }

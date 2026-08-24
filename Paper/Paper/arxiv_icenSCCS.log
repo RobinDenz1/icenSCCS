@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.24 (MiKTeX 22.7.30) (preloaded format=pdflatex 2022.8.12)  22 AUG 2026 13:38
+This is pdfTeX, Version 3.141592653-2.6-1.40.24 (MiKTeX 22.7.30) (preloaded format=pdflatex 2022.8.12)  24 AUG 2026 14:45
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -972,7 +972,7 @@ Package logreq Info: Writing requests to 'arxiv_icenSCCS.run.xml'.
  ) 
 Here is how much of TeX's memory you used:
  19141 strings out of 477992
- 338494 string characters out of 2825070
+ 338536 string characters out of 2825070
  843972 words of memory out of 3000000
  37591 multiletter control sequences out of 15000+600000
  528783 words of font info for 74 fonts, out of 8000000 for 9000
