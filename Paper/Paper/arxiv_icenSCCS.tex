@@ -1,0 +1,298 @@
+\documentclass[12pt]{article}
+
+\usepackage{placeins}
+\usepackage{pifont}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{lmodern}
+\usepackage{rotating}
+\usepackage{float}
+\usepackage{lscape}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{longtable}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=3cm,bottom=3cm]{geometry}
+\usepackage[flushleft]{threeparttable}
+
+\usepackage[style=authoryear-comp, backend=bibtex, maxcitenames=2, maxbibnames=99 ,dashed=false]{biblatex}
+\bibliography{self_matching}
+
+\setlength{\bibitemsep}{0.7em}
+
+\usepackage{hyperref}
+
+% checkmarks
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+%\newtheorem{theorem}{Theorem}
+\newtheorem*{theorem}{Theorem}
+
+% no paragraph indent
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\title{Self-Controlled Case Series with Interval Censored Events}
+\date{}
+\author{Robin Denz \\ \\ Ruhr-University Bochum \\ Department of Medical Informatics, Biometry and Epidemiology}
+
+\maketitle
+
+\section{Introduction}
+
+The goal is to extend the \emph{self-controlled case series} (SCCS) method, so that it can be used directly even when the exact event times are unknown. This may, for example, occur when analysing German health claims data, where the exposure of interest is a vaccination and the outcome of interest is some disease diagnosis. Vaccinations are coded using EBM codes, which are associated with an exact date, while diagnosis are coded using ICD-10 codes, which are only associated with exact dates in the inpatient setting. In the outpatient setting, the codes are only associated with "case" intervals for each person-physician combination. In each quarter of the year, these case intervals start on the date at which the respective physician had the first contact with the patient and end at the last contact in the quarter. Subsequently, these intervals may be up to a quarter year long, but may be shorter.
+\par\medskip
+To use methods such as the SCCS method, exact event times are needed. Ad-hoc methods to obtain these times in this situation, such as using the start, middle or end date of each interval or randomly imputing a date from the interval are known to be biased. Another option is to discretize the time interval into quarters entirely, which throws out valuable information and may not allow analysis of the actual target question. For example, if the assumed risk period of the vaccination is smaller than a quarter, this method would not actually be useful. Instead, the best available option is to use all available information and consider the events as \emph{interval-censored}. Multiple methods for interval-censored outcomes exist, but no self-controlled method currently supports such data. Luckily, the particular form of the SCCS likelihood makes such an extension fairly straightforward.
+
+\newpage 
+
+\section{Notation}
+
+For individuals $i = 1, ..., n$, let:
+
+\begin{equation}
+	\mathcal{T}_i = (0, \tau_i]
+\end{equation}
+
+denote the observation period. Each individual $i$ may have several exposure periods, denoted as:
+
+\begin{equation}
+	E_{ir} = (S_ir, U_ir], \quad r = 1, ..., R_i.
+\end{equation}
+
+We assume that these risk periods do not overlap. Let $A_i(t)$ be defined as a binary exposure risk period indicator, which is 1 whenever the person $i$ is currently under enhanced risk due to the exposure and 0 otherwise. Each individual may experience multiple events, with the exact event times being denoted as $\mathbf{T}_i$. However, this exact event indicator is not observed. Instead, we only observe intervals, in which the event happened, defined as:
+
+\begin{equation}
+	C_{ij} = (G_{ij}, H_{ij}], \quad j = 1, ..., K_i,
+\end{equation}
+
+where $K_i$ denotes the number of observed events for individual $i$. We assume that these events intervals do not overlap, so that each interval corresponds to exactly one event. The outcome is thus \emph{interval-censored}. We assume that the event is generated according to a non-homogenous Poisson process, where the time-dependent event intensity can be defined as:
+
+\begin{equation}
+	\lambda_i(t) = \delta_i \lambda_0(t) \exp(\beta A_i(t)).
+\end{equation}
+
+Here, $\delta_i$ denotes individual-specific effects, that do not change over time (e.g. effects of time-constant variables), $\lambda_0(t)$ is the general time effect shared over individuals (e.g. the baseline hazard), and $\beta$ is the natural logarithm of the effect of interest (e.g. $\theta = \exp(\beta)$).
+
+\section{Standard SCCS}
+
+In the standard SCCS method, the exact timings of the events is assumed to be observed. The SCCS likelihood is obtained by conditioning on the total number of events $K_i$ observed for each individual and is given as:
+
+\begin{equation}
+	L_i(\beta) = \prod_{j = 1}^{K_i} \frac{\lambda_i(T_{ij})}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.
+\end{equation}
+
+Substituting $\lambda_i(t)$ with the intensity model gives:
+
+\begin{equation}
+	L_i(\beta) = \prod_{j = 1}^{K_i} \frac{\delta_i \exp(\beta A_i(T_{ij}))}{\displaystyle \int_{0}^{\mathcal{T}_i} \delta_i \exp(\beta A_i(t)) dt} = \prod_{j = 1}^{K_i} \frac{\exp(\beta A_i(T_{ij}))}{\displaystyle \int_{0}^{\mathcal{T}_i} \exp(\beta A_i(t)) dt}.
+\end{equation}
+
+The individual-level factors cancel out of the likelihood, because they appear as fixed multiplicative factor in both the denominator and the numerator.
+
+\section{New Methods}
+
+Below we assume that the exact event times $T_{ij}$ are instead interval-censored, as described earlier. Essentially the same likelihood can be used, except that we have to integrate over the censoring interval.
+
+\subsection{Constant Baseline Hazard}
+
+For simplicity and notational convenience, we will first assume that the baseline hazard is constant over time, meaning that:
+
+\begin{equation} \label{eq::constant_haz}
+	\lambda_0(t) = c,
+\end{equation}
+
+with $c$ being some positive constant equal for all $t$ and $i$. First, we will define some durations, which will build the cornerstone of all further estimation methods. For $a, y \in \{0, 1\}$, let:
+
+\begin{equation}
+	d_{a,y,i}^{(j)} = \int_{0}^{\mathcal{T}_i} I(A_i(t) = a) I(\tilde{Y}_{ij}(t) = y) dt,
+\end{equation}
+
+where:
+
+\begin{equation}
+	\tilde{Y}_{ij}(t) = I(t \in C_{ij}).
+\end{equation}
+
+Using different values for $a$ and $y$, we can define the duration of observed time for individual $i$ in different periods, with respect to specific events $j$. The four important quantities are:
+
+\begin{center}
+	\begin{tabular}{ll}
+		$d_{0,0,i}^{(j)}$: & Time period with $A_i(t) = 0$ where event $j$ definitely did not occur.\\
+		\addlinespace
+		$d_{0,1,i}^{(j)}$: & Time period with $A_i(t) = 0$ where event $j$ may have occurred.\\
+		\addlinespace
+		$d_{1,0,i}^{(j)}$: & Time period with $A_i(t) = 1$ where event $j$ definitely did not occur.\\
+		\addlinespace
+		$d_{1,1,i}^{(j)}$: & Time period with $A_i(t) = 1$ where event $j$ may have occurred.\\
+	\end{tabular}
+\end{center}
+
+For a better understanding, this is shown graphically for a single individual, with a single exposure period and a single interval-censored event in figure~\ref{fig::sccs_int_cens}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=1\linewidth]{./Plots/sccs_int_cens.pdf}
+	\caption{A graphical illustration of the different kinds of possible durations under interval-censoring, where the indices $i$ and $j$ were dropped for notational convenience.}
+	\label{fig::sccs_int_cens}
+\end{figure}
+
+\par\medskip
+Conditional on $K_i$ events occurring during $\mathcal{T}_i$, the event-time density for each event is proportional to the event intensity. For individual $i$ and event $j$, the likelihood for $\beta$ can thus be defined as:
+
+\begin{equation}
+	L_{ij}(\beta) = \frac{\displaystyle \int_{G_{ij}}^{H_{ij}} \delta_i \lambda_0(t) \exp(\beta A_i(t)) dt}{\displaystyle \int_{0}^{\mathcal{T}_i} \delta_i \lambda_0(t) \exp(\beta A_i(t)) dt} = \frac{\displaystyle \int_{G_{ij}}^{H_{ij}} \exp(\beta A_i(t)) dt}{\displaystyle \int_{0}^{\mathcal{T}_i} \exp(\beta A_i(t)) dt}.
+\end{equation}
+
+Here, both individual-level effects $\delta_i$ and the overall time effect $\lambda_0(t)$ cancel out, because they appear in both the numerator and denominator. Note that the latter only cancels due to assumption~\ref{eq::constant_haz}. Using the durations defined earlier, we may re-write this as:
+
+\begin{equation}
+	\int_{G_{ij}}^{H_{ij}} \exp(\beta A_i(t)) dt = d_{0,1,i}^{(j)} + e^\beta d_{1,1,i}^{(j)},
+\end{equation}
+
+and:
+
+\begin{equation}
+	\int_{0}^{\mathcal{T}_i} \exp(\beta A_i(t)) dt = \left(d_{0,1,i}^{(j)} + d_{0,0,i}^{(j)}\right) + e^\beta \left(d_{1,1,i}^{(j)} + d_{1,0,i}^{(j)}\right).
+\end{equation}
+
+Thus,
+
+\begin{equation}
+	L_{ij}(\beta) = \frac{d_{0,1,i}^{(j)} + e^\beta d_{1,1,i}^{(j)}}{\left(d_{0,1,i}^{(j)} + d_{0,0,i}^{(j)}\right) + e^\beta \left(d_{1,1,i}^{(j)} + d_{1,0,i}^{(j)}\right)}.
+\end{equation}
+
+The likelihood contribution of individual $i$ is simply the product over their $K_i$ events:
+
+\begin{equation}
+	L_i(\beta) = \prod_{j = 1}^{K_i} L_{ij}(\beta).
+\end{equation}
+
+Therefore, over all individuals, the likelihood for $\beta$ is:
+
+\begin{equation}
+	L(\beta) = \prod_{i = 1}^{n} \prod_{j = 1}^{K_i} L_{ij}(\beta).
+\end{equation}
+
+For numerical optimization, it is often convenient to use the log-likelihood instead, which is defined as:
+
+\begin{equation}
+	\ell(\beta) = \sum_{i = 1}^{n} \sum_{j = 1}^{K_i} \left[\ln\!\left(d_{0,1,i}^{(j)} + e^\beta d_{1,1,i}^{(j)}\right) - \ln\!\left(\left(d_{0,1,i}^{(j)} + d_{0,0,i}^{(j)}\right) + e^\beta \left(d_{1,1,i}^{(j)} + d_{1,0,i}^{(j)}\right)\right)\right]
+\end{equation}
+
+Through classic optimization techniques, such as \texttt{optim()} in \texttt{R}, we may find the maximum-likelihood estimate for $\beta$. 
+
+\subsection{Piece-wise Constant Baseline Hazard}
+
+If the baseline hazard $\lambda_0(t)$ is not constant over time, the estimator outline in the previous section will be biased, because the time effects do not cancel naturally. This assumption is often unrealistic in practical applications. We will thus relax it below, by assuming a \emph{piece-wise constant} baseline hazard instead. Suppose that $\lambda_0(t)$ varies over time according to:
+
+\begin{equation}
+	\lambda_0(t) = \lambda_w, \quad t \in J_w = (c_{w-1}, c_w],
+\end{equation}
+
+where:
+
+\begin{equation}
+	0 = c_0 < c_1 < ... < c_W = \tau_i.
+\end{equation}
+
+We can now apply a sort of stratified version of the previous likelihood, using the $W$ periods as strata terms. For this extension, we need to adapt our notation for the durations a little. Let:
+
+\begin{equation}
+	B_w(t) = I(t \in J_w).
+\end{equation}
+
+Then, we can define the four baseline-period-specific quantities we need as:
+
+\begin{equation} \label{eq::d_pcbh}
+	d_{a,y,i}^{(j, w)} = \int_{0}^{\mathcal{T}_i} I(A_i(t) = a) I(\tilde{Y}_{ij}(t) = y) I(B_w(t) = 1) dt.
+\end{equation}
+
+The event-specific numerator becomes:
+
+\begin{equation}
+	\int_{G_{ij}}^{H_{ij}} \lambda_0(t) \exp(\beta A_i(t)) dt = \sum_{w = 1}^W \lambda_w \left[d_{0,1,i}^{(j, w)} + e^\beta d_{1,1,i}^{(j, w)}\right].
+\end{equation}
+
+Similarly, the denominator is:
+
+\begin{equation}
+	\int_{0}^{\mathcal{T}_i} \lambda_0(t) \exp(\beta A_i(t)) dt = \sum_{w = 1}^W \lambda_w \left[\left(d_{0,1,i}^{(j,w)} + d_{0,0,i}^{(j,w)}\right) + e^\beta \left(d_{1,1,i}^{(j,w)} + d_{1,0,i}^{(j,w)}\right)\right].
+\end{equation}
+
+Thus:
+
+\begin{equation}
+	L_{ij}(\beta, \mathbf{\lambda}) = \frac{\displaystyle \sum_{w = 1}^W \lambda_w \left[d_{0,1,i}^{(j, w)} + e^\beta d_{1,1,i}^{(j, w)}\right]}{\displaystyle \sum_{w = 1}^W \lambda_w \left[\left(d_{0,1,i}^{(j,w)} + d_{0,0,i}^{(j,w)}\right) + e^\beta \left(d_{1,1,i}^{(j,w)} + d_{1,0,i}^{(j,w)}\right)\right]}.
+\end{equation}
+
+Then, similarly to before:
+
+\begin{equation}
+	L_i(\beta, \mathbf{\lambda}) = \prod_{j = 1}^{K_i} L_{ij}(\beta, \mathbf{\lambda}),
+\end{equation}
+
+and
+
+\begin{equation}
+	L(\beta, \mathbf{\lambda}) = \prod_{i = 1}^{n} \prod_{j = 1}^{K_i} L_{ij}(\beta, \mathbf{\lambda}).
+\end{equation}
+
+This is essentially the same likelihood as used under the assumption of a constant baseline hazard, with the small difference that it is stratified by specific calender time durations and weighted by the baseline hazard in that duration. Note that the absolute scale of $\lambda$ is not identified, which is, however, fine, because we do not need the absolute scale. Since it appears $W$ times in both the numerator and the denominator, the absolute scale cancels out. In other words: the optimization algorithm only needs to fit the correct shape of $\lambda_0(t)$. For this to work, we fix the first coefficient at 1 as a normalization constraint.
+
+\subsection{Smooth Baseline Hazard}
+
+In practice, even the piece-wise constant baseline hazard may not be able to sufficiently capture the shape of a true underlying smooth $\lambda_0(t)$. Similar to \textcite{GhebremichaelWeldeselassie2014}, we may thus use M-splines to approximate the smooth baseline hazard. Suppose we have $M$ non-negative M-spline basis functions:
+
+\begin{equation}
+	M_1(t), ..., M_M(t).
+\end{equation}
+
+We assume that the baseline hazard can be represented as:
+
+\begin{equation}
+	\lambda_0(t) = \sum_{m = 1}^M \gamma_m M_m(t),
+\end{equation}
+
+where $\gamma_m > 0$. The M-spline basis functions are fixed and completely determined by the chosen spline degree, boundary knots and internal knots. The coefficients $\lambda_1, ..., \lambda_M$ determine the shape of the baseline hazard and are estimated from the data. Since both the spline functions and $\lambda_m$ are positive, it follows that $\lambda_0(t) > 0$ for all $t$. Note that because the absolute scale is again not identifiable, we fix the first coefficient at 1, similarly as before.
+\par\medskip
+Again, we need to re-define the four separate kinds of likelihood contributions. For each individual $i$, event $j$ and M-spline basis function $m$, define:
+
+\begin{equation}
+	d_{a,y,i}^{(j, m)} = \int_{0}^{\mathcal{T}_i} I(A_i(t) = a) I(\tilde{Y}_{ij}(t) = y) M_m(t) dt.
+\end{equation}
+
+This is very closely related to the representation given in equation~\ref{eq::d_pcbh}, with the only difference being that instead of weighting the contribution by its duration, it is now weighted by the M-spline. The likelihood function remains almost entirely unchanged, only substituting the $w$ index with $m$ and $\lambda_w$ with $\gamma_m$.
+
+\begin{equation}
+	L_{ij}(\beta, \mathbf{\gamma}) = \frac{\displaystyle \sum_{m = 1}^M \gamma_m \left[d_{0,1,i}^{(j, m)} + e^\beta d_{1,1,i}^{(j, m)}\right]}{\displaystyle \sum_{m = 1}^M \gamma_m \left[\left(d_{0,1,i}^{(j,m)} + d_{0,0,i}^{(j,m)}\right) + e^\beta \left(d_{1,1,i}^{(j,m)} + d_{1,0,i}^{(j,m)}\right)\right]}.
+\end{equation}
+
+As pointed out in \textcite{GhebremichaelWeldeselassie2014}, the M-spline basis is particularly convenient here, because their integrals have a direct representation through I-splines. Let
+
+\begin{equation}
+	I_m(t) = \int_{0}^{t} M_m(s) ds
+\end{equation}
+
+denote the corresponding I-spline. Then:
+
+\begin{equation}
+	\int_{a}^{b} M_m(t) dt = I_m(b) - I_m(a).
+\end{equation}
+
+This means that we can calculate the required integrals by simply evaluating the I-splines at all observed period start and end values once, rather than needing numerical integration in every likelihood evaluation.
+
+\FloatBarrier
+\newpage
+
+\printbibliography
+
+\appendix
+
+\newpage
+
+\end{document}

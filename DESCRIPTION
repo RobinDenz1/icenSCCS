@@ -1,0 +1,31 @@
+Package: icenSCCS
+Title: Self-Controlled Case Series with Interval-Censored Events
+Version: 0.1.0
+Authors@R: 
+    person("Robin", "Denz", , "robin.denz@rub.de", role = c("aut", "cre"))
+Maintainer: Robin Denz <robin.denz@rub.de>
+Description: Extends the self-controlled case series (SCCS) design to allow interval-censored events.
+	Includes built-in support for constant baseline hazards, piece-wise constant baseline hazards and
+	smooth M-spline based approximations of smooth baseline hazards.
+License: GPL (>= 3)
+URL: https://github.com/RobinDenz1/icenSCCS,
+    https://robindenz1.github.io/icenSCCS/
+BugReports: https://github.com/RobinDenz1/icenSCCS/issues
+Imports:
+	data.table (>= 1.15.0),
+	splines2
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    vdiffr (>= 1.0.0),
+    ggplot2,
+    covr,
+	utils
+VignetteBuilder: 
+    knitr
+Config/testthat/edition: 3
+Contact: <robin.denz@rub.de>
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
