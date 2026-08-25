@@ -78,13 +78,17 @@ fit <- icen_sccs(
   risk_period = 40,
   max_t = 1000,
   basehaz = "spline",
-  cuts = seq(0, 1000, 100),
   knots = seq(100, 900, 100)
 )
+
 summary(fit)
 ```
 
-The true effect is 2.5 (see `?sim_example_data`), so the estimate is actually very close.
+The true effect is 2.5 (see `?sim_example_data`), so the estimate is fairly close and included in the 95% confidence interval. To show the exposure time distribution and the estimated relative baseline hazard effect visually, we can additionally use the associated `plot()` method:
+
+```{r}
+plot(fit, time_grid=0:1000)
+```
 
 ## Citation
 

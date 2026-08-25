@@ -14,13 +14,14 @@ BugReports: https://github.com/RobinDenz1/icenSCCS/issues
 Imports:
 	data.table (>= 1.15.0),
 	splines2,
-	simDAG
+	simDAG,
+	ggplot2
 Suggests:
-    knitr,
+    cowplot,
+	knitr,
     rmarkdown,
     testthat (>= 3.0.0),
     vdiffr (>= 1.0.0),
-    ggplot2,
     covr,
 	utils
 VignetteBuilder: 

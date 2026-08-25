@@ -143,6 +143,7 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
     # confidence interval on RR scale
     RR_lower <- exp(beta_lower)
     RR_upper <- exp(beta_upper)
+    
   } else {
     vcov <- se_beta <- z_beta <- p_value <- beta_lower <- beta_upper <-
       RR_lower <- RR_upper <- NULL

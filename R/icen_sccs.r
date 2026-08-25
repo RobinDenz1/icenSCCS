@@ -28,10 +28,6 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   ltimes <- prepare_times(list(d_exposures=d_exposures, d_events=d_events))
   
   # create dataset with needed periods
-  if (is.null(cuts)) {
-    cuts <- c(0, knots, max_t)
-  }
-  
   d_full <- get_full_start_stop(
     d_exposures = ltimes$d_exposures,
     d_events = ltimes$d_events,
@@ -55,7 +51,8 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
                              conf_int=conf_int, conf_level=conf_level, ...)
   } else if (basehaz %in% c("piecewise", "spline")) {
     out <- fit_ic_sccs_strat(d_periods, optim_method=optim_method,
-                             conf_int=conf_int, conf_level=conf_level, ...)
+                             conf_int=conf_int, conf_level=conf_level,
+                             kind=basehaz, ...)
   }
   
   # put together output
@@ -107,11 +104,11 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   cat("==============================================\n\n")
   
   cat("Study information:\n")
-  cat(sprintf("  Individuals:             %d\n", n))
-  cat(sprintf("  Exposure instances:      %d\n", n_exposure_instances))
-  cat(sprintf("  Event intervals:         %d\n", n_event_intervals))
-  cat(sprintf("  Risk period:             %s\n", format(inp$risk_period)))
-  cat(sprintf("  Observation period:      [0, %s]\n", format(inp$max_t)))
+  cat(sprintf("  Individuals:           %d\n", n))
+  cat(sprintf("  Exposure instances:    %d\n", n_exposure_instances))
+  cat(sprintf("  Event intervals:       %d\n", n_event_intervals))
+  cat(sprintf("  Risk period:           %s\n", format(inp$risk_period)))
+  cat(sprintf("  Observation period:    [0, %s]\n", format(inp$max_t)))
   cat("\n")
   
   # estimation results
@@ -187,18 +184,18 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   
   # stuff on optimization
   cat("\nOptimization:\n")
-  cat(sprintf("  Method:                  %s\n", inp$optim_method))
+  cat(sprintf("  Method:                %s\n", inp$optim_method))
   
   if (!is.null(object$convergence)) {
     status <- ifelse(object$convergence == 0, "converged", "did not converge")
-    cat(sprintf("  Status:                  %s\n", status))
+    cat(sprintf("  Status:                %s\n", status))
   }
   
   if (!is.null(object$message) && nzchar(object$message)) {
-    cat(sprintf("  Message:                 %s\n", object$message))
+    cat(sprintf("  Message:               %s\n", object$message))
   }
   
-  cat(sprintf("  Log-likelihood:          %.*f\n", digits, object$logLik))
+  cat(sprintf("  Log-likelihood:        %.*f\n", digits, object$logLik))
   cat("\n")
   
   invisible(results)
@@ -206,6 +203,50 @@ summary.icenSCCS <- function(object, digits=3, ...) {
 
 ## S3 print method for icenSCCS objects
 #' @exportS3Method
-print.icenSCCS <- function(x, ...) {
-  # TODO
+print.icenSCCS <- function(x, digits=3, ...) {
+  
+  if (!inherits(x, "icenSCCS")) {
+    stop("object must be of class 'icenSCCS'")
+  }
+  
+  inp <- x$inputs
+  
+  # basic information
+  n <- length(unique(c(inp$exposures[[inp$id]], inp$events[[inp$id]])))
+  conf_pct <- 100 * inp$conf_level
+  
+  cat("\n")
+  cat("Interval-censored Self-Controlled Case Series\n")
+  cat("\n")
+  
+  cat(sprintf("n = %d, exposure instances = %d, event intervals = %d\n", n,
+              nrow(inp$exposures), nrow(inp$events)))
+  
+  # main estimate
+  if (!is.null(x$SE)) {
+    
+    cat("\n")
+    cat(sprintf("Exposure effect: RR = %.*f", digits, x$RR))
+    cat(sprintf(" (%.*f%% CI %.*f, %.*f)", 0, conf_pct, digits,
+                x$CI_RR[["lower"]], digits, x$CI_RR[["upper"]]))
+    
+    cat(sprintf(", p %s\n",
+      ifelse(x$p_value < 0.001, "< 0.001",
+             paste0("= ", formatC(x$p_value, format="f", digits=3)))
+    ))
+    
+  } else {
+    
+    cat("\n")
+    cat(sprintf("Exposure effect: RR = %.*f\n", digits, x$RR))
+  }
+  
+  # optimization status
+  if (!is.null(x$convergence)) {
+    status <- ifelse(x$convergence == 0, "converged", "did not converge")
+    cat(sprintf("Optimization: %s (%s)\n", status, inp$optim_method))
+  }
+  
+  cat("\n")
+  invisible(x)
 }

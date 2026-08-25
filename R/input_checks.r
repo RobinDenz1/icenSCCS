@@ -81,6 +81,13 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # conf_int
   stopifnotm(length(conf_int)==1 && is.logical(conf_int),
              "'conf_int' must be either TRUE or FALSE.")
+  
+  # should not use "cuts" with spline based baseline hazard
+  if (!is.null(cuts) && basehaz=="spline") {
+    warning("Specifying 'cuts' with basehaz='spline' should have no effect",
+            " on the estimates, but may result in significantly longer",
+            " computation times. We recommend setting cuts=NULL.", call.=FALSE)
+  }
 }
 
 ## input checks for the sim_example_data() function

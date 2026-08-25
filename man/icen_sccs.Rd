@@ -49,7 +49,7 @@ A single number between 0 and 1, specifying the confidence level of the estimate
 A single character string, specifying how the baseline hazard should be modelled in the likelihood. Allowed values are: \code{"constant"}, in which case the baseline hazard is assumed to be constant over time, \code{"piecewise"}, in which case the baseline hazard is assumed to be piece-wise constant over time and \code{"spline"}, in which case the baseline hazard is assumed to be smooth over time and modelled using M-splines. If \code{basehaz="piecewise"}, the \code{cuts} argument also needs to be specified. If \code{basehaz="spline"}, the \code{knots} and \code{degree} arguments should also be specified.
   }
   \item{cuts}{
-A numeric vector defining points at which the time should be cut when using \code{basehaz="constant"}. For example, using \code{cuts = c(0, 100, 500)} would result in the baseline hazard being modelled as constant in the periods \code{(0, 100]} and \code{(100, 500]}. This argument essentially defines how the observation periods are stratified over time. It thus can also be used when using \code{basehaz="spline"}.
+A numeric vector defining points at which the time should be cut when using \code{basehaz="piecewise"}. For example, using \code{cuts = c(0, 100, 500)} would result in the baseline hazard being modelled as constant in the periods \code{(0, 100]} and \code{(100, 500]}. This argument essentially defines how the observation periods are stratified over time. It has no effect on the results when using \code{basehaz="spline"}.
   }
   \item{knots}{
 A numeric vector specifying the location of the knots used for the M-spline modelling when \code{basehaz="spline"}. Corresponds to the argument of the same name as in the \code{\link[splines2]{iSpline}} function, called internally to calculate the needed integrals. Note that the boundary knots are always set at 0 and \code{max_t}.
@@ -115,5 +115,53 @@ Farrington, C. Paddy (1995). "Relative Incidence Estimation from Case Series for
 Farrington, Paddy, Heather Whitaker, and Yonas Ghebremichael Weldeselassie (2018). Self-Controlled Case Series Studies: A Modelling Guide with R. Boca Raton: CRC Press.
 }
 \examples{
-# TODO
+library(data.table)
+library(simDAG)
+library(icenSCCS)
+
+# simulate some example data
+set.seed(1234)
+ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+
+# SCCS with assumed constant baseline hazard
+fit1 <- icen_sccs(
+  exposures = ldata$exposures,
+  events = ldata$events_cens,
+  id = ".id",
+  time = ".time",
+  risk_period = 40,
+  max_t = 1000,
+  basehaz = "constant"
+)
+summary(fit1)
+
+# SCCS with assumed piece-wise constant baseline hazard,
+# where each 50 days on the total time scale are a piece
+fit2 <- icen_sccs(
+  exposures = ldata$exposures,
+  events = ldata$events_cens,
+  id = ".id",
+  time = ".time",
+  risk_period = 40,
+  max_t = 1000,
+  basehaz = "piecewise",
+  cuts = seq(0, 1000, 50)
+)
+summary(fit2)
+
+# SCCS with assumed smooth baseline hazard, where the
+# knots are set at pre-specified places
+fit3 <- icen_sccs(
+  exposures = ldata$exposures,
+  events = ldata$events_cens,
+  id = ".id",
+  time = ".time",
+  risk_period = 40,
+  max_t = 1000,
+  basehaz = "spline",
+  knots = seq(50, 950, 100),
+  degree = 3
+)
+summary(fit3)
+
 }
