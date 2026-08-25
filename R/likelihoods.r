@@ -152,7 +152,7 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
   if (kind=="piecewise") {
     lambda <- lambda_hat
     gamma <- NULL
-  } else if (kind=="spline") {
+  } else if (kind=="smooth") {
     lambda <- NULL
     gamma <- lambda_hat
   }

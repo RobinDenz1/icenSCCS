@@ -52,7 +52,8 @@ library(data.table)
 library(icenSCCS)
 
 set.seed(1234)
-ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40,
+                          basehaz="smooth")
 ```
 
 This simulated data contains exposure timings:
@@ -77,7 +78,7 @@ fit <- icen_sccs(
   time = ".time",
   risk_period = 40,
   max_t = 1000,
-  basehaz = "spline",
+  basehaz = "smooth",
   knots = seq(100, 900, 100)
 )
 

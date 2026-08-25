@@ -17,14 +17,23 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   
   requireNamespace("simDAG", quietly=TRUE)
   
+  if (basehaz=="constant") {
+    basehaz_Y <- basehaz_constant
+  } else if (basehaz=="piecewise") {
+    basehaz_Y <- basehaz_piecewise
+  } else if (basehaz=="smooth") {
+    basehaz_Y <- basehaz_smooth
+  }
+  
   # define causal DAG
   dag <- empty_dag() +
     node("U", type="rnorm") +
     node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
             link="log", event_duration=risk_period, immunity_duration=Inf) +
-    node_td("Y", type="next_time",
-            formula= ~ log(0.00001) + U*log(3) + A*eval(log(rr)),
-            link="log", event_duration=1, immunity_duration=Inf)
+    node_td("Y", type="next_time", model="cox", surv_dist=basehaz_Y,
+            basehaz_grid=seq(0, max_t + 1000, 0.5),
+            formula= ~ U*log(3) + A*eval(log(rr)),
+            event_duration=1, immunity_duration=Inf, extrapolate=TRUE)
   
   # raw data with exact events
   data <- sim_discrete_event(dag=dag, n_sim=n, max_t=max_t,
@@ -83,4 +92,34 @@ apply_interval_censoring <- function(d_events, cens_width) {
   d_events <- unique(d_events)
   
   return(d_events)
+}
+
+## constant baseline hazard
+basehaz_constant <- function(t) {
+  return(rep(0.00001, length(t)))
+}
+
+## smooth baseline hazard
+basehaz_smooth <- function(t) {
+  p <- 1.177225e-05 * (0.25 +
+    1.5 * exp(-0.5 * ((t - 250) / 80)^2) +
+    1.0 * exp(-0.5 * ((t - 700) / 120)^2))
+  return(p)
+}
+
+## piece-wise constant baseline hazard
+basehaz_piecewise <- function(t) {
+  
+  # baseline hazard at pieces
+  h <- c(0.000005, 0.000008, 0.000020, 0.000010, 0.000006,
+         0.000007, 0.000015, 0.000018, 0.000008, 0.000005)
+  
+  # normalize to cumulative hazard = 0.01 over [0, 1000]
+  h <- h * (0.01 / (100 * sum(h)))
+  
+  # piecewise constant lookup
+  i <- floor(t / 100) + 1
+  i <- pmin(i, length(h))
+  
+  return(h[i])
 }

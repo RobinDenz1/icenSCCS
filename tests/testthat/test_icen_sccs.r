@@ -16,8 +16,8 @@ test_that("constant basehaz", {
     basehaz = "constant"
   )
   
-  expect_equal(round(fit1$RR, 3), 2.698)
-  expect_equal(round(fit1$CI_RR, 3), c(lower=1.657, upper=4.392))
+  expect_equal(round(fit1$RR, 3), 2.763)
+  expect_equal(round(fit1$CI_RR, 3), c(lower=1.940, upper=3.937))
   
   # without conf_int
   fit2 <- icen_sccs(
@@ -31,7 +31,7 @@ test_that("constant basehaz", {
     conf_int = FALSE
   )
   
-  expect_equal(round(fit2$RR, 3), 2.698)
+  expect_equal(round(fit2$RR, 3), 2.763)
   expect_equal(fit2$CI_RR, NULL)
   expect_equal(fit2$hessian, NULL)
   
@@ -87,9 +87,9 @@ test_that("with piece-wise constant basehaz", {
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 4.212)
-  expect_equal(round(fit2$RR, 3), 3.423)
-  expect_equal(round(fit3$RR, 3), 4.212)
+  expect_equal(round(fit1$RR, 3), 3.373)
+  expect_equal(round(fit2$RR, 3), 2.751)
+  expect_equal(round(fit3$RR, 3), 3.373)
   
   expect_true(length(fit1$lambda)==20)
   expect_true(length(fit2$lambda)==10)
@@ -122,7 +122,7 @@ test_that("with smooth constant basehaz", {
     time = ".time",
     risk_period = 40,
     max_t = 1000,
-    basehaz = "spline",
+    basehaz = "smooth",
     knots = c(100, 300, 600, 700)
   )
   
@@ -134,7 +134,7 @@ test_that("with smooth constant basehaz", {
     time = ".time",
     risk_period = 40,
     max_t = 1000,
-    basehaz = "spline",
+    basehaz = "smooth",
     knots = c(100, 110, 300, 600, 700, 730, 800, 900)
   )
   
@@ -146,15 +146,15 @@ test_that("with smooth constant basehaz", {
     time = ".time",
     risk_period = 40,
     max_t = 1000,
-    basehaz = "spline",
+    basehaz = "smooth",
     knots = c(100, 300, 600, 700),
     degree = 4,
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 3.486)
-  expect_equal(round(fit2$RR, 3), 3.568)
-  expect_equal(round(fit3$RR, 3), 3.411)
+  expect_equal(round(fit1$RR, 3), 2.820)
+  expect_equal(round(fit2$RR, 3), 2.855)
+  expect_equal(round(fit3$RR, 3), 2.845)
   
   expect_true(length(fit1$gamma)==8)
   expect_true(length(fit2$gamma)==12)

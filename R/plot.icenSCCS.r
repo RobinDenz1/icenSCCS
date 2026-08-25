@@ -17,6 +17,8 @@
 #' @export
 plot.icenSCCS <- function(x, time_grid=NULL, ...) {
   
+  requireNamespace("ggplot2", quietly=TRUE)
+  
   y <- time <- .time <- density <- NULL
   
   # relative baseline hazard plot
@@ -35,7 +37,7 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
       labs(x=NULL, y="Relative Baseline Hazard") +
       theme(plot.title=element_text(hjust=0.5))
     
-  } else if (x$inputs$basehaz=="spline") {
+  } else if (x$inputs$basehaz=="smooth") {
     
     if (is.null(time_grid)) {
       time_grid <- c(0, sort(unique(x$inputs$exposures$.time)), x$inputs$max_t)
@@ -77,6 +79,7 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
   if (x$inputs$basehaz=="constant") {
     out <- p2
   } else {
+    requireNamespace("cowplot", quietly=TRUE)
     out <- cowplot::plot_grid(p1, p2, ncol=1)
   }
   

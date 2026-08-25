@@ -27,6 +27,11 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # correct id - event representation
   ltimes <- prepare_times(list(d_exposures=d_exposures, d_events=d_events))
   
+  if (basehaz=="constant" && !is.null(cuts)) {
+    warning("Argument 'cuts' is ignored if basehaz='constant'.", call.=FALSE)
+    cuts <- NULL
+  }
+  
   # create dataset with needed periods
   d_full <- get_full_start_stop(
     d_exposures = ltimes$d_exposures,
@@ -39,7 +44,7 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # calculate period durations / M-spline integrals
   if (basehaz %in% c("constant", "piecewise")) {
     d_periods <- get_period_data(data=d_full)
-  } else if (basehaz=="spline") {
+  } else if (basehaz=="smooth") {
     requireNamespace("splines2", quietly=TRUE)
     d_periods <- get_mspline_data(data=d_full, knots=knots, degree=degree,
                                   boundary_knots=c(0, max_t))
@@ -49,7 +54,7 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   if (basehaz=="constant") {
     out <- fit_ic_sccs_const(d_periods, optim_method=optim_method,
                              conf_int=conf_int, conf_level=conf_level, ...)
-  } else if (basehaz %in% c("piecewise", "spline")) {
+  } else if (basehaz %in% c("piecewise", "smooth")) {
     out <- fit_ic_sccs_strat(d_periods, optim_method=optim_method,
                              conf_int=conf_int, conf_level=conf_level,
                              kind=basehaz, ...)

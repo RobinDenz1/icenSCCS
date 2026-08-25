@@ -46,13 +46,13 @@ Either \code{TRUE} or \code{FALSE}, specifying whether confidence intervals, p-v
 A single number between 0 and 1, specifying the confidence level of the estimated confidence interval if \code{conf_int=TRUE}.
   }
   \item{basehaz}{
-A single character string, specifying how the baseline hazard should be modelled in the likelihood. Allowed values are: \code{"constant"}, in which case the baseline hazard is assumed to be constant over time, \code{"piecewise"}, in which case the baseline hazard is assumed to be piece-wise constant over time and \code{"spline"}, in which case the baseline hazard is assumed to be smooth over time and modelled using M-splines. If \code{basehaz="piecewise"}, the \code{cuts} argument also needs to be specified. If \code{basehaz="spline"}, the \code{knots} and \code{degree} arguments should also be specified.
+A single character string, specifying how the baseline hazard should be modelled in the likelihood. Allowed values are: \code{"constant"}, in which case the baseline hazard is assumed to be constant over time, \code{"piecewise"}, in which case the baseline hazard is assumed to be piece-wise constant over time and \code{"smooth"}, in which case the baseline hazard is assumed to be smooth over time and modelled using M-splines. If \code{basehaz="piecewise"}, the \code{cuts} argument also needs to be specified. If \code{basehaz="smooth"}, the \code{knots} and \code{degree} arguments should also be specified.
   }
   \item{cuts}{
-A numeric vector defining points at which the time should be cut when using \code{basehaz="piecewise"}. For example, using \code{cuts = c(0, 100, 500)} would result in the baseline hazard being modelled as constant in the periods \code{(0, 100]} and \code{(100, 500]}. This argument essentially defines how the observation periods are stratified over time. It has no effect on the results when using \code{basehaz="spline"}.
+A numeric vector defining points at which the time should be cut when using \code{basehaz="piecewise"}. For example, using \code{cuts = c(0, 100, 500)} would result in the baseline hazard being modelled as constant in the periods \code{(0, 100]} and \code{(100, 500]}. This argument essentially defines how the observation periods are stratified over time. It has no effect on the results when using \code{basehaz="smooth"}.
   }
   \item{knots}{
-A numeric vector specifying the location of the knots used for the M-spline modelling when \code{basehaz="spline"}. Corresponds to the argument of the same name as in the \code{\link[splines2]{iSpline}} function, called internally to calculate the needed integrals. Note that the boundary knots are always set at 0 and \code{max_t}.
+A numeric vector specifying the location of the knots used for the M-spline modelling when \code{basehaz="smooth"}. Corresponds to the argument of the same name as in the \code{\link[splines2]{iSpline}} function, called internally to calculate the needed integrals. Note that the boundary knots are always set at 0 and \code{max_t}.
   }
   \item{degree}{
 A single number specifying the degree of the spline. Corresponds to the argument of the same name as in the \code{\link[splines2]{iSpline}} function, called internally to calculate the needed integrals.
@@ -96,7 +96,7 @@ Returns a \code{icenSCCS} object, containing the following objects:
   \item{\code{z}: Z-value used for calculation of the p-value.}
   \item{\code{p_value}: P-value for a test whether \code{beta = 0}.}
   \item{\code{lambda}: If \code{basehaz="piecewise"}, the estimated \eqn{\lambda} values.}
-  \item{\code{gamma}: If \code{basehaz="spline"}, the estimated \eqn{\gamma} values.}
+  \item{\code{gamma}: If \code{basehaz="smooth"}, the estimated \eqn{\gamma} values.}
   \item{\code{hessian}: The numerically differentiated Hessian matrix returned by \code{\link[stats]{optim}}.}
   \item{\code{vcov}: The variance covariance matrix estimated using the Hessian matrix.}
   \item{\code{logLik}: The final log-likelihood.}
@@ -158,7 +158,7 @@ fit3 <- icen_sccs(
   time = ".time",
   risk_period = 40,
   max_t = 1000,
-  basehaz = "spline",
+  basehaz = "smooth",
   knots = seq(50, 950, 100),
   degree = 3
 )

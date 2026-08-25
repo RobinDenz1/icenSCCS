@@ -58,5 +58,20 @@ Denz, Robin and Nina Timmesfeld (2026). "Simulating Complex Cross-Sectional and 
 Gillespie, Daniel T. 1976. “A General Method for Numerically Simulating the Stochastic Time Evolution of Coupled Chemical Reactions.” Journal of Computational Physics 22 (4): 403–34.
 }
 \examples{
-# TODO
+library(simDAG)
+
+# constant baseline hazard, relative risk = 3 in 20 time units after
+# the exposure
+ldata <- sim_example_data(n=1000, rr=3, risk_period=20, basehaz="constant")
+head(ldata$full)
+
+# piece-wise constant baseline hazard, relative risk = 2.8 in 25 time
+# units after the exposure
+ldata <- sim_example_data(n=1000, rr=2.8, risk_period=25, basehaz="piecewise")
+head(ldata$full)
+
+# smooth baseline hazard, relative risk = 2 in 40 time units after
+# the exposure
+ldata <- sim_example_data(n=1000, rr=2, risk_period=40, basehaz="smooth")
+head(ldata$full)
 }

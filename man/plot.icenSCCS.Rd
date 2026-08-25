@@ -5,7 +5,7 @@
 Plot a \code{icenSCCS} object
 }
 \description{
-This function displays the exposure density over time (e.g. how many exposures occurred over time), as well as the estimated relative baseline hazard if \code{basehaz="piecewise"} or \code{basehaz="spline"} was used in the original \code{\link[icenSCCS]{icen_sccs}} call. Note that, if shown, the estimated baseline hazard is on a normalized relative scale and has no meaningful absolute value.
+This function displays the exposure density over time (e.g. how many exposures occurred over time), as well as the estimated relative baseline hazard if \code{basehaz="piecewise"} or \code{basehaz="smooth"} was used in the original \code{\link[icenSCCS]{icen_sccs}} call. Note that, if shown, the estimated baseline hazard is on a normalized relative scale and has no meaningful absolute value.
 }
 \usage{
 \method{plot}{icenSCCS}(x, time_grid=NULL, ...)
@@ -15,7 +15,7 @@ This function displays the exposure density over time (e.g. how many exposures o
 A \code{icenSCCS} object created using the \code{\link{icen_sccs}} function.
   }
   \item{time_grid}{
-A numeric vector, specifying a grid of time points used to evaluate the estimated relative baseline hazard. Only used when \code{basehaz="spline"} was used in the original \code{\link{icen_sccs}} call, ignored otherwise.
+A numeric vector, specifying a grid of time points used to evaluate the estimated relative baseline hazard. Only used when \code{basehaz="smooth"} was used in the original \code{\link{icen_sccs}} call, ignored otherwise.
   }
   \item{...}{
 Currently not used.
@@ -48,7 +48,7 @@ fit <- icen_sccs(
   time = ".time",
   risk_period = 40,
   max_t = 1000,
-  basehaz = "spline",
+  basehaz = "smooth",
   knots = seq(50, 950, 100),
   degree = 3
 )

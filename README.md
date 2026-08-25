@@ -59,7 +59,8 @@ library(data.table)
 library(icenSCCS)
 
 set.seed(1234)
-ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40,
+                          basehaz="smooth")
 ```
 
 This simulated data contains exposure timings:
@@ -67,14 +68,14 @@ This simulated data contains exposure timings:
 ``` r
 head(ldata$exposures)
 #> Key: <.id, .time>
-#>      .id     .time
-#>    <int>     <num>
-#> 1:    62 110.39780
-#> 2:   134  12.94729
-#> 3:   147 542.13218
-#> 4:   175  49.76968
-#> 5:   178  83.48259
-#> 6:   272  55.16266
+#>      .id       .time
+#>    <int>       <num>
+#> 1:    20 231.4751035
+#> 2:    41 504.3855109
+#> 3:    66   0.6714134
+#> 4:   100 111.9117268
+#> 5:   139 577.7688551
+#> 6:   178  83.4825866
 ```
 
 and interval-censored events:
@@ -84,12 +85,12 @@ head(ldata$events_cens)
 #> Key: <.id>
 #>      .id start  stop
 #>    <int> <num> <num>
-#> 1:    62   500   600
-#> 2:   134   400   500
-#> 3:   147   600   700
-#> 4:   175   700   800
-#> 5:   178   100   200
-#> 6:   189     0   100
+#> 1:    20   300   400
+#> 2:    41   700   800
+#> 3:    48   100   200
+#> 4:    66   700   800
+#> 5:   100   400   500
+#> 6:   139   200   300
 ```
 
 In this simulation, the probability for the outcome is time-dependent,
@@ -105,10 +106,10 @@ fit <- icen_sccs(
   time = ".time",
   risk_period = 40,
   max_t = 1000,
-  basehaz = "spline",
-  cuts = seq(0, 1000, 100),
+  basehaz = "smooth",
   knots = seq(100, 900, 100)
 )
+
 summary(fit)
 #> 
 #> ==============================================
@@ -116,25 +117,33 @@ summary(fit)
 #> ==============================================
 #> 
 #> Study information:
-#>   Individuals:             382
-#>   Exposure instances:      320
-#>   Event intervals:         382
-#>   Risk period:             40
-#>   Observation period:      [0, 1000]
+#>   Individuals:           751
+#>   Exposure instances:    622
+#>   Event intervals:       751
+#>   Risk period:           40
+#>   Observation period:    [0, 1000]
 #> 
 #> Estimation results:
 #> 
 #>  log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-#>    1.239 0.235 3.452        2.177        5.474 5.269  <0.001
+#>    1.087 0.184 2.965        2.066        4.255 5.898  <0.001
 #> 
 #> Optimization:
-#>   Method:                  BFGS
-#>   Status:                  converged
-#>   Log-likelihood:          -722.625
+#>   Method:                BFGS
+#>   Status:                converged
+#>   Log-likelihood:        -1358.078
 ```
 
 The true effect is 2.5 (see `?sim_example_data`), so the estimate is
-actually very close.
+fairly close and included in the 95% confidence interval. To show the
+exposure time distribution and the estimated relative baseline hazard
+effect visually, we can additionally use the associated `plot()` method:
+
+``` r
+plot(fit, time_grid=0:1000)
+```
+
+<img src="man/figures/README-unnamed-chunk-6-1.png" width="100%" />
 
 ## Citation
 

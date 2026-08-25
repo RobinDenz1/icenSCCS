@@ -69,8 +69,8 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
              "'conf_level' must be a single number between 0 and 1.")
   # basehaz
   stopifnotm(length(basehaz)==1 && is.character(basehaz) &&
-               basehaz %in% c("constant", "piecewise", "spline"),
-             "'basehaz' must be either 'constant', 'piecewise' or 'spline'.")
+               basehaz %in% c("constant", "piecewise", "smooth"),
+             "'basehaz' must be either 'constant', 'piecewise' or 'smooth'.")
   # cuts
   stopifnotm(is.null(cuts) | (is.numeric(cuts) && length(cuts) > 1),
              "'cuts' must be a numeric vector, containing at least 2 values",
@@ -82,9 +82,16 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
   stopifnotm(length(conf_int)==1 && is.logical(conf_int),
              "'conf_int' must be either TRUE or FALSE.")
   
+  # combinations of arguments that need to be specified
+  if (basehaz=="piecewise" && is.null(cuts)) {
+    stop("'cuts' needs to be specified if basehaz='piecewise'.", call.=FALSE)
+  } else if (basehaz=="smooth" && is.null(knots)) {
+    stop("'knots' needs to be specified if basehaz='smooth'.", call.=FALSE)
+  }
+  
   # should not use "cuts" with spline based baseline hazard
-  if (!is.null(cuts) && basehaz=="spline") {
-    warning("Specifying 'cuts' with basehaz='spline' should have no effect",
+  if (!is.null(cuts) && basehaz=="smooth") {
+    warning("Specifying 'cuts' with basehaz='smooth' should have no effect",
             " on the estimates, but may result in significantly longer",
             " computation times. We recommend setting cuts=NULL.", call.=FALSE)
   }
