@@ -5,9 +5,9 @@ library(survival)
 library(MatchTime)
 library(SimEngine)
 library(ggplot2)
-library(icenReg)
 library(beepr)
 library(splines2)
+library(icenSCCS)
 
 #### simulation with varying n and RR
 sim <- new_sim()
@@ -15,45 +15,53 @@ sim <- new_sim()
 sim %<>% set_levels(
   #log_rr = log(c(0.5, 1, 1.5, 2.5, 5)),
   #n = c(5000, 10000, 20000)
-  log_rr = log(2.5),
-  n = 20000,
-  method = c("icSCCS", "icSCCS_pc", "icSCCS_ms"),
-  scenario = c(1, 2)
+  rr = 2.5,
+  n = 50000,
+  method = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms"),
+  basehaz = c("constant", "piecewise", "smooth")
 )
 
 sim %<>% set_script(function() {
   batch({
-    data <- create_data(n=L$n, log_rr=L$log_rr, tau=40, scenario=L$scenario)
-    ltimes <- extract_times(data)
-    ltimes$d_events <- apply_interval_censoring(ltimes$d_events, cens_width=120)
-    ltimes <- prepare_times(ltimes)
+    ldata <- sim_example_data(n=L$n, rr=L$rr, basehaz=L$basehaz, risk_period=40,
+                              cens_width=120)
   })
   
-  # dataset required for piece-wise constant / spline based SCCS
-  if (L$method %in% c("icSCCS_pc", "icSCCS_ms")) {
-    d_full_cut <- get_full_start_stop(
-      d_exposures = copy(ltimes$d_exposures),
-      d_events = copy(ltimes$d_events),
-      tau = 40,
-      cuts = seq(0, 1000, 100)
+  if (L$method=="icSCCS_c") {
+    out <- icen_sccs(
+      exposures = ldata$exposures,
+      events = ldata$events_cens,
+      id = ".id",
+      risk_period = 40,
+      max_t = 1000,
+      time = ".time",
+      basehaz = "constant",
+      conf_int = FALSE
     )
-  }
-  
-  if (L$method=="icSCCS_pc") {
-    d_periods <- get_period_data(d_full_cut)
-    out <- fit_ic_sccs_strat(d_periods, K=10)$beta
+  } else if (L$method=="icSCCS_pc") {
+    out <- icen_sccs(
+      exposures = ldata$exposures,
+      events = ldata$events_cens,
+      id = ".id",
+      risk_period = 40,
+      max_t = 1000,
+      time = ".time",
+      basehaz = "piecewise",
+      cuts = seq(0, 1000, 100),
+      conf_int = FALSE
+    )
   } else if (L$method=="icSCCS_ms") {
-    d_mspline <- get_mspline_data(d_full_cut, knots=seq(100, 900, 100))
-    out <- fit_ic_sccs_strat(d_mspline)$beta
-  } else if (L$method=="icSCCS") {
-    d_full <- get_full_start_stop(
-      d_exposures = copy(ltimes$d_exposures),
-      d_events = copy(ltimes$d_events),
-      tau = 40
+    out <- icen_sccs(
+      exposures = ldata$exposures,
+      events = ldata$events_cens,
+      id = ".id",
+      risk_period = 40,
+      max_t = 1000,
+      time = ".time",
+      basehaz = "smooth",
+      knots = seq(100, 900, 100),
+      conf_int = FALSE
     )
-    d_periods <- get_period_data(d_full)
-    out <- with(d_periods,
-                fit_ic_sccs_const(d00=d00, d01=d01, d10=d10, d11=d11)$beta)
   } else if (L$method=="SCCS (exact)") {
     # TODO: code using exact event times
   } else if (L$method=="SCCS (midpoint)") {
@@ -61,13 +69,16 @@ sim %<>% set_script(function() {
   } else if (L$method=="SCCS (random)") {
     # TODO: code using regular SCCS with random imputation in interval
   }
-  return(list("beta"=out))
+  return(list("beta"=out$beta,
+              "SE"=out$SE,
+              "CI_beta_l"=out$CI_beta["lower"],
+              "CI_beta_u"=out$CI_beta["upper"]))
 })
 
 sim %<>% set_config(
   num_sim = 1000,
-  packages = c("data.table", "simDAG", "MatchTime", "splines2"),
-  batch_levels = c("n", "log_rr", "scenario"),
+  packages = c("data.table", "simDAG", "splines2", "icenSCCS"),
+  batch_levels = c("n", "log_rr", "basehaz"),
   parallel = TRUE,
   n_cores = 8,
   seed = 42
@@ -78,18 +89,17 @@ sim %<>% run()
 beep()
 
 sim$results <- within(sim$results, {
-  log_bias <- log_rr - beta;
-  scenario <- paste0("Scenario ", scenario);
+  log_bias <- log(rr) - beta;
 })
 
-ggplot(subset(sim$results, log_bias < 7),
-       aes(x=method, y=log_bias, fill=method)) +
+ggplot(sim$results, aes(x=method, y=log_bias, fill=method)) +
   geom_boxplot() +
   geom_hline(yintercept=0, linetype="dashed") +
-  facet_wrap(~ scenario) +
+  facet_wrap(~ basehaz) +
   theme_minimal() +
-  labs(x="Baseline hazard modelled", y=expression(theta - hat(theta))) +
+  labs(x=NULL, y=expression(beta - hat(beta))) +
   theme(legend.position="none")
+ggsave("sim_results.pdf", width=8, height=5)
 
 # plot results
 ggplot(sim$results, aes(x=factor(n), y=log_rr - beta, fill=factor(n))) +

@@ -1,6 +1,7 @@
 
 ## simulate some example data with interval-censored events
 #' @importFrom data.table :=
+#' @importFrom data.table copy
 #' @importFrom simDAG empty_dag
 #' @importFrom simDAG node
 #' @importFrom simDAG node_td
@@ -33,7 +34,7 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
     node_td("Y", type="next_time", model="cox", surv_dist=basehaz_Y,
             basehaz_grid=seq(0, max_t + 1000, 0.5),
             formula= ~ U*log(3) + A*eval(log(rr)),
-            event_duration=1, immunity_duration=Inf, extrapolate=TRUE)
+            event_duration=1, immunity_duration=1, extrapolate=TRUE)
   
   # raw data with exact events
   data <- sim_discrete_event(dag=dag, n_sim=n, max_t=max_t,
@@ -63,7 +64,7 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   
   # make the events interval-censored
   d_events_cens <- apply_interval_censoring(
-    d_events = d_events, cens_width=cens_width
+    d_events = copy(d_events), cens_width=cens_width
   )
   
   # put all datasets together
@@ -101,9 +102,9 @@ basehaz_constant <- function(t) {
 
 ## smooth baseline hazard
 basehaz_smooth <- function(t) {
-  p <- 1.177225e-05 * (0.25 +
-    1.5 * exp(-0.5 * ((t - 250) / 80)^2) +
-    1.0 * exp(-0.5 * ((t - 700) / 120)^2))
+  p <- 7.996133e-06 *(1 +
+    0.6 * cos(2 * pi * t / 1000) +
+    1.0 * exp(-0.5 * ((t - 650) / 100)^2))
   return(p)
 }
 

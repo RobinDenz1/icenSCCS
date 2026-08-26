@@ -5,7 +5,7 @@
 Simulate Example Data with Exact Exposures and Interval-Censored Events
 }
 \description{
-This function is mostly used to obtain example data to illustrate the features of the \pkg{icenSCCS} package. It simulates a dataset with three main variables: \code{U} (a continuous time-fixed confounder), \code{A} (a binary time-dependent exposure variable) and \code{Y} (a recurrent event outcome). The data is created in the start-stop format first, with events being censored later. For more details on the data generation process, see details.
+This function is mostly used to obtain example data to illustrate the features of the \pkg{icenSCCS} package. It simulates a dataset with three main variables: \code{U} (a continuous time-fixed confounder), \code{A} (a binary time-dependent exposure variable) and \code{Y} (a recurrent event outcome). The data is created in the start-stop format first, with events being interval-censored later. For more details on the data generation process, see details.
 }
 \usage{
 sim_example_data(n, rr, risk_period=40, basehaz="constant",
@@ -22,17 +22,17 @@ A single number specifying the true relative risk.
 A single number specifying the length of the exposure risk period in which the probability for the event is multiplied by \code{rr}.
   }
   \item{basehaz}{
-A single character string, specifying what kind of baseline hazard should be used. TODO implement this!
+A single character string, specifying what kind of baseline hazard should be used. Allowed values are \code{"constant"}, in which case the baseline hazard for an event is set to a constant 0.00001 over time, \code{"piecewise"}, where the baseline hazard is a step-function of time with each step being 100 time units wide and \code{"smooth"}, where the baseline hazard is a smooth function of time. The functions for \code{"piecewise"} and \code{"smooth"} were choosen specifically so that the overall cumulative hazard over [0, 1000] is roughly equal to the one observed under the constant baseline hazard. For a visualization of the non-constant baseline hazards, see examples.
   }
   \item{cens_width}{
 A single number, specifying the width of the censoring intervals.
   }
   \item{max_t}{
-A single number, specifying the maximal length of the observation time.
+A single number, specifying the maximal length of the observation time. Note that the baseline hazard functions for \code{basehaz="piecewise"} and \code{basehaz="smooth"} were specifically defined only for the [0, 1000] period and may not work well beyond this point.
   }
 }
 \details{
-In this data, \code{U} is simulated first using draws from a Bernoulli distribution with \eqn{p = 0.5}. The probability for exposure \code{A} turning \code{TRUE} is dependent only on \code{U}. The probability for an event in \code{Y} is dependent on time, \code{U} and whether the individual is currently in the risk period after having experienced an exposure \code{A}. Because \code{U} causes both \code{A} and \code{Y}, it is a confounder for the relationship between \code{A} and \code{Y}. There are no time-dependent confounders and no interactions between \code{U} and \code{A} or time and \code{A}. For simplicity, an individual can only ever be exposed once, but may experience multiple events.
+In this data, \code{U} is simulated first using draws from a standard normal distribution. The probability for exposure \code{A} turning \code{TRUE} is dependent only on \code{U}. The probability for an event in \code{Y} is dependent on time, \code{U} and whether the individual is currently in the risk period after having experienced an exposure \code{A}. Because \code{U} causes both \code{A} and \code{Y}, it is a time-fixed confounder for the relationship between \code{A} and \code{Y}. There are no time-dependent confounders and no interactions between \code{U} and \code{A} or time and \code{A}. For simplicity, an individual can only ever be exposed once, but may experience multiple events.
 
 The data is generated using a discrete-event simulation approach with a Gillespie type algorithm as implemented in the \pkg{simDAG} R package. If users want to generate similar data, we highly recommend checking out that package.
 }
@@ -58,7 +58,9 @@ Denz, Robin and Nina Timmesfeld (2026). "Simulating Complex Cross-Sectional and 
 Gillespie, Daniel T. 1976. “A General Method for Numerically Simulating the Stochastic Time Evolution of Coupled Chemical Reactions.” Journal of Computational Physics 22 (4): 403–34.
 }
 \examples{
+library(icenSCCS)
 library(simDAG)
+library(ggplot2)
 
 # constant baseline hazard, relative risk = 3 in 20 time units after
 # the exposure
@@ -74,4 +76,39 @@ head(ldata$full)
 # the exposure
 ldata <- sim_example_data(n=1000, rr=2, risk_period=40, basehaz="smooth")
 head(ldata$full)
+
+## visualisation of the baseline hazard with basehaz = "piecewise"
+basehaz_piecewise <- function(t) {
+  
+  # baseline hazard at pieces
+  h <- c(0.000005, 0.000008, 0.000020, 0.000010, 0.000006,
+         0.000007, 0.000015, 0.000018, 0.000008, 0.000005)
+  
+  # normalize to cumulative hazard = 0.01 over [0, 1000]
+  h <- h * (0.01 / (100 * sum(h)))
+  
+  # piecewise constant lookup
+  i <- floor(t / 100) + 1
+  i <- pmin(i, length(h))
+  
+  return(h[i])
+}
+
+plotdata <- data.frame(x=0:1000, y=basehaz_piecewise(0:1000))
+ggplot(plotdata, aes(x=x, y=y)) +
+  geom_line() +
+  theme_minimal()
+
+## visualisation of the baseline hazard with basehaz = "smooth"
+basehaz_smooth <- function(t) {
+  p <- 7.996133e-06 *(1 +
+    0.6 * cos(2 * pi * t / 1000) +
+    1.0 * exp(-0.5 * ((t - 650) / 100)^2))
+  return(p)
+}
+
+plotdata <- data.frame(x=0:1000, y=basehaz_smooth(0:1000))
+ggplot(plotdata, aes(x=x, y=y)) +
+  geom_line() +
+  theme_minimal()
 }

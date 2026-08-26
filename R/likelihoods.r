@@ -63,7 +63,7 @@ fit_ic_sccs_const <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
     lambda = NULL,
     gamma = NULL,
     hessian = fit$hessian,
-    vcov = NULL,
+    vcov = sqrt(1 / fit$hessian),
     logLik = -fit$value,
     convergence = fit$convergence,
     message = fit$message

@@ -34,7 +34,8 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
       geom_hline(yintercept=1, linetype="dashed") +
       geom_step() +
       theme_minimal() +
-      labs(x=NULL, y="Relative Baseline Hazard") +
+      labs(x=NULL, y="Relative baseline hazard",
+           title="Estimated relative baseline hazard") +
       theme(plot.title=element_text(hjust=0.5))
     
   } else if (x$inputs$basehaz=="smooth") {
