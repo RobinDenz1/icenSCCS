@@ -8,16 +8,16 @@ library(ggplot2)
 library(beepr)
 library(splines2)
 library(icenSCCS)
+library(splines)
 
 #### simulation with varying n and RR
 sim <- new_sim()
 
 sim %<>% set_levels(
-  #log_rr = log(c(0.5, 1, 1.5, 2.5, 5)),
-  #n = c(5000, 10000, 20000)
   rr = 2.5,
   n = 50000,
-  method = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms"),
+  method = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
+             "SCCS (midpoint)", "SCCS (random)"),
   basehaz = c("constant", "piecewise", "smooth")
 )
 
@@ -63,11 +63,19 @@ sim %<>% set_script(function() {
       conf_int = FALSE
     )
   } else if (L$method=="SCCS (exact)") {
-    # TODO: code using exact event times
+    beta <- estimate_sccs(data=ldata$full, spline=TRUE, cuts=seq(0, 1000, 50),
+                          df=10)
+    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
   } else if (L$method=="SCCS (midpoint)") {
-    # TODO: code using regular SCCS with midpoint imputation
+    d_full <- impute_icens(ldata=ldata, risk_period=40, type="midpoint")
+    beta <- estimate_sccs(data=d_full, spline=TRUE, cuts=seq(0, 1000, 50),
+                          df=10)
+    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
   } else if (L$method=="SCCS (random)") {
-    # TODO: code using regular SCCS with random imputation in interval
+    d_full <- impute_icens(ldata=ldata, risk_period=40, type="random")
+    beta <- estimate_sccs(data=d_full, spline=TRUE, cuts=seq(0, 1000, 50),
+                          df=10)
+    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
   }
   return(list("beta"=out$beta,
               "SE"=out$SE,
@@ -77,7 +85,8 @@ sim %<>% set_script(function() {
 
 sim %<>% set_config(
   num_sim = 1000,
-  packages = c("data.table", "simDAG", "splines2", "icenSCCS"),
+  packages = c("data.table", "simDAG", "splines2", "icenSCCS", "MatchTime",
+               "splines", "survival"),
   batch_levels = c("n", "log_rr", "basehaz"),
   parallel = TRUE,
   n_cores = 8,
@@ -93,21 +102,13 @@ sim$results <- within(sim$results, {
 })
 
 ggplot(sim$results, aes(x=method, y=log_bias, fill=method)) +
-  geom_boxplot() +
+  geom_boxplot(linewidth=0.2, outlier.size=0.5) +
   geom_hline(yintercept=0, linetype="dashed") +
-  facet_wrap(~ basehaz) +
+  facet_wrap(~ basehaz, ncol=1) +
   theme_minimal() +
   labs(x=NULL, y=expression(beta - hat(beta))) +
   theme(legend.position="none")
-ggsave("sim_results.pdf", width=8, height=5)
-
-# plot results
-ggplot(sim$results, aes(x=factor(n), y=log_rr - beta, fill=factor(n))) +
-  geom_boxplot() +
-  facet_wrap(~ exp(log_rr)) +
-  theme_minimal() +
-  labs(x="n", y=expression(theta - hat(theta)))
-
+ggsave("sim_results.pdf", width=7, height=7)
 
 #### simulation with growing censoring width
 

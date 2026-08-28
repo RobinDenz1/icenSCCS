@@ -4,7 +4,7 @@
 summary.icenSCCS <- function(object, digits=3, ...) {
   
   if (!inherits(object, "icenSCCS")) {
-    stop("object must be of class 'icenSCCS'")
+    stop("object must be of class 'icenSCCS'", call.=FALSE)
   }
   
   inp <- object$inputs
@@ -126,7 +126,7 @@ summary.icenSCCS <- function(object, digits=3, ...) {
 print.icenSCCS <- function(x, digits=3, ...) {
   
   if (!inherits(x, "icenSCCS")) {
-    stop("object must be of class 'icenSCCS'")
+    stop("object must be of class 'icenSCCS'", call.=FALSE)
   }
   
   inp <- x$inputs
@@ -156,7 +156,6 @@ print.icenSCCS <- function(x, digits=3, ...) {
     ))
     
   } else {
-    
     cat("\n")
     cat(sprintf("Exposure effect: RR = %.*f\n", digits, x$RR))
   }
@@ -198,6 +197,12 @@ coef.icenSCCS <- function(object, ...) {
 ## S3 function to conveniently return the variance covariance matrix
 #' @exportS3Method
 vcov.icenSCCS <- function(object, ...) {
+  
+  if (is.null(object$hessian)) {
+    stop("No variance covariance matrix was estimated, use conf_int=TRUE",
+         " in the original icen_sccs() call and try again.", call.=FALSE)
+  }
+  
   coef_obj <- stats::coef(object)
   mat <- object$vcov
   rownames(mat) <- names(coef_obj)

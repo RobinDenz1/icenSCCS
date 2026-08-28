@@ -1,0 +1,45 @@
+---
+title: "Self-Controlled Case Series with Interval-Censored Events in R"
+output: 
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 4
+author: "Robin Denz"
+vignette: >
+  %\VignetteIndexEntry{Self-Controlled Case Series with Interval-Censored Events in R}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(
+  collapse=TRUE,
+  comment="#>",
+  fig.align="center"
+)
+```
+
+# Introduction
+
+In this small vignette, we introduce the `icenSCCS` package, which can be used to apply the self-controlled case series (SCCS) design, originally introduced by Farrington (1995) and extended to interval-censored data by Denz et al. (20XX).
+
+The package is currently not available on CRAN, but may be installed using the `remotes` package:
+
+```{r, eval=FALSE}
+remotes::install_github("RobinDenz1/icenSCCS")
+```
+
+We load some packages here, although not all of them are required for usage of `icenSCCS`. Some are only needed for the specific contents of this vignette.
+
+```{r, message=FALSE, warning=FALSE}
+library(icenSCCS)
+library(data.table)
+library(ggplot2)
+library(splines2)
+```
+
+
+
+# References
+
+Denz, Robin and Nina Timmesfeld (2026). "Simulating Complex Cross-Sectional and Longitudinal Data using the simDAG R Package". Journal of Statistical Software 116 (2), doi: 10.18637/jss.v116.i02.

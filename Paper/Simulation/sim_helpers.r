@@ -1,88 +1,95 @@
 
-## given start-stop data, extract event times and exposure times
-extract_times <- function(data, only_exposed=TRUE) {
+## estimate either standard or spline-based SCCS
+estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df) {
   
-  # extract event and exposure times only for individuals who were ever
-  # exposed and who experienced an event
+  data <- copy(data)
+  
+  # keep only individuals with at least one event
   data[, any_Y := any(Y), by=.id]
-  data[, any_A := any(A), by=.id]
+  data <- subset(data, any_Y == TRUE)
   
-  if (only_exposed) {
-    data <- subset(data, any_A==TRUE & any_Y==TRUE)
-  } else {
-    data <- subset(data, any_Y==TRUE)
+  # extract event times
+  d_events <- times_from_start_stop(data, id=".id", name="Y", type="event",
+                                    time_name=".time")
+  
+  # new start-stop data, ignoring everything but A
+  d_sccs <- simplify_start_stop(data, id=".id", cols="A")
+  
+  # add time-categories if spline based method is used
+  if (spline) {
+    
+    # create dataset of cut-points
+    d_cuts <- data.table(start=cuts, stop=shift(cuts, -1))
+    d_cuts <- subset(d_cuts, !is.na(stop))
+    d_cuts[, k := seq_len(.N)]
+    
+    # fill with .ids
+    ids <- unique(d_sccs$.id)
+    d_cuts <- d_cuts[rep(seq_len(length(cuts)-1), each=length(ids))]
+    d_cuts[, .id := rep(ids, times=length(cuts)-1)]
+    setkey(d_cuts, .id, start)
+    
+    d_sccs <- merge_start_stop(d_sccs, d_cuts, by=".id")
   }
   
-  # extract times
-  d_events <- times_from_start_stop(data=data, id=".id", name="Y", type="event",
-                                    time_name=".time")
-  d_exposures <- times_from_start_stop(data=data, id=".id", name="A",
-                                       type="var", time_name=".time")
+  # re-add outcome indicator
+  d_sccs[, outcome := FALSE]
+  d_sccs[d_events,
+         on = ".id",
+         outcome := outcome | (start < .time & .time <= stop)]
   
-  out <- list(d_events=d_events,
-              d_exposures=d_exposures)
-  return(out)
+  # add interval length
+  d_sccs[, interval := (stop - start)]
+  
+  # fit conditional Poisson model
+  if (!spline) {
+    sccs_mod <- survival::clogit(outcome ~ A + strata(.id) +
+                                   offset(log(interval)), data=d_sccs)
+  } else {
+    d_sccs[, time_point := (start + stop) / 2]
+    sccs_mod <- survival::clogit(outcome ~ A + strata(.id) +
+                              offset(log(interval)) + ns(time_point, df=df),
+                              data=d_sccs)
+  }
+  
+  return(as.vector(coef(sccs_mod))[1])
 }
 
-## apply censoring + create event periods
-# NOTE: for convenience, I am gonna look at the case where we have event
-#       observations every "cens_width" days, so that everyones events
-#       are interval-censored on the same grid
-apply_interval_censoring <- function(d_events, cens_width) {
+## given simulated data, returns a "full" start-stop dataset in which
+## an exact event time is included that was derived from some imputation
+## method, using only the interval-censored information
+impute_icens <- function(ldata, risk_period, type="midpoint") {
   
-  d_events[, start := (floor(.time / cens_width))*cens_width]
-  d_events[, stop := (floor(.time / cens_width) + 1)*cens_width]
-  d_events[, .time := NULL]
-  d_events <- unique(d_events)
+  # prepare exposures
+  d_exposures <- copy(ldata$exposures)
+  d_exposures[, start := .time]
+  d_exposures[, stop := start + risk_period]
+  d_exposures[, .time := NULL]
+  d_exposures[, A := TRUE]
   
-  return(d_events)
-}
-
-prob_Y <- function(data, log_rr) {
-  base_p <- fcase(
-    data$.time < 100, 0.00001,
-    data$.time >= 100 & data$.time < 200, 0.001,
-    data$.time >= 200 & data$.time < 300, 0.0000001,
-    data$.time >= 300 & data$.time < 400, 0.0001,
-    data$.time >= 400 & data$.time < 500, 0.00005,
-    data$.time >= 500 & data$.time < 600, 0.0005,
-    data$.time >= 600 & data$.time < 700, 0.000001,
-    data$.time >= 700 & data$.time < 800, 0.00001,
-    data$.time >= 800 & data$.time < 900, 0.0000001,
-    data$.time >= 900, 0.0001
+  # prepare events
+  d_events <- copy(ldata$events_cens)
+  
+  if (type=="midpoint") {
+    d_events[, time := start + ((stop - start) / 2)]
+  } else if (type=="random") {
+    d_events[, time := stats::runif(n=.N, min=start, max=stop)]
+  }
+  
+  d_events[, start := NULL]
+  d_events[, stop := NULL]
+  
+  # put back together as start-stop data
+  d_full <- merge_start_stop(
+    dlist=list(d_exposures),
+    by=".id",
+    event_times=d_events,
+    first_time=0,
+    last_time=1000,
+    defaults=list(A=0)
   )
   
-  p <- base_p * 0.1 * 3^data$U * exp(log_rr)^data$A
-  return(p)
-}
-
-## generates a single dataset
-create_data <- function(n_sim, tau, log_rr, scenario=1) {
+  setnames(d_full, old="status", new="Y")
   
-  # define DAG
-  if (scenario==1) {
-    dag <- empty_dag() +
-      node("U", type="rnorm") +
-      node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
-              link="log", event_duration=tau, immunity_duration=Inf) +
-      node_td("Y", type="next_time",
-              formula= ~ log(0.00001) + U*log(3) + A*eval(log_rr),
-              link="log", event_duration=1, immunity_duration=Inf)
-    
-    data <- sim_discrete_event(dag, n_sim=n_sim, max_t=1000,
-                               censor_at_max_t=TRUE, target_event="Y")
-  } else if (scenario==2) {
-    dag <- empty_dag() +
-      node("U", type="rbernoulli") +
-      node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
-              link="log", event_duration=tau, immunity_duration=Inf) +
-      node_td("Y", type="next_time", prob_fun=prob_Y, distr_fun=rtexp,
-              event_duration=1, immunity_duration=1, log_rr=log_rr)
-    
-    data <- sim_discrete_event(dag, n_sim=n_sim, max_t=1000,
-                               censor_at_max_t=TRUE, target_event="Y",
-                               redraw_at_t = seq(100, 900, 100))
-  }
-  
-  return(data)
+  return(d_full)
 }

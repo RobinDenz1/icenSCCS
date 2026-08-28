@@ -18,10 +18,6 @@
 
 # Simulation study
 
-- compare against:
-	- true SCCS (with exact event times)
-	- SCCS with midpoint imputation
-	- SCCS with random point imputation
 - varying parameters:
 	- n
 	- RR
