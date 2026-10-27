@@ -99,16 +99,45 @@ beep()
 
 sim$results <- within(sim$results, {
   log_bias <- log(rr) - beta;
+  basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
+  basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Hazard";
+  basehaz[basehaz=="smooth"] <- "Smooth Baseline Hazard";
+  method[method=="icSCCS_c"] <- "IC SCCS\n(const)";
+  method[method=="icSCCS_ms"] <- "IC SCCS\n(spline)";
+  method[method=="icSCCS_pc"] <- "IC SCCS\n(piecewise)";
+  method[method=="SCCS (exact)"] <- "SCCS\n(exact)";
+  method[method=="SCCS (midpoint)"] <- "SCCS\n(midpoint)";
+  method[method=="SCCS (random)"] <- "SCCS\n(random)";
+  method <- factor(method, levels=c("SCCS\n(exact)", "IC SCCS\n(const)",
+                                    "IC SCCS\n(piecewise)",
+                                    "IC SCCS\n(spline)", "SCCS\n(midpoint)",
+                                    "SCCS\n(random)"))
 })
 
-ggplot(sim$results, aes(x=method, y=log_bias, fill=method)) +
-  geom_boxplot(linewidth=0.2, outlier.size=0.5) +
-  geom_hline(yintercept=0, linetype="dashed") +
+# plot results
+ggplot(sim$results, aes(x = method, y = log_bias, fill = method)) +
+  geom_boxplot(width=0.7, linewidth=0.45, colour="grey25",
+               outlier.size=0.8, outlier.alpha=0.6) +
+  geom_hline(yintercept=0, linetype="dashed", linewidth=0.7, colour="grey35") +
   facet_wrap(~ basehaz, ncol=1) +
-  theme_minimal() +
+  scale_fill_viridis_d(option="H", begin=0.1, end=0.9) +
   labs(x=NULL, y=expression(beta - hat(beta))) +
-  theme(legend.position="none")
-ggsave("sim_results.pdf", width=7, height=7)
+  theme_minimal(base_size=16) +
+  theme(
+    axis.title.y = element_text(size = 15, margin = margin(r = 12)),
+    axis.text.x = element_text(size = 12, colour = "grey20"),
+    axis.text.y = element_text(size = 12, colour = "grey20"),
+    axis.ticks.x = element_blank(),
+    strip.text = element_text(size = 14, face = "bold", colour = "grey20"),
+    strip.background = element_rect(fill = "grey94", colour = NA),
+    panel.spacing = grid::unit(1.2, "lines"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    panel.grid.major.y = element_line(colour = "grey87", linewidth = 0.4),
+    legend.position = "none",
+    plot.margin = margin(15, 20, 15, 15)
+  )
+ggsave("simulation_results.pdf", width=11, height=8, dpi=300)
 
 #### simulation with growing censoring width
 
