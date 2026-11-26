@@ -24,3 +24,13 @@
 	- kind of interval-censoring
 	- baseline hazard
 
+- scenario with \tau > interval cens width
+- scenario with \tau < interval cens width
+
+# on dependent censoring
+- random censoring
+- baseline confounder dependent censoring time
+- time-dependent confounder dependent censoring time
+-> all of these but instead the covariates also influence the censoring with
+
+- maybe a really realistic model with a visit process?

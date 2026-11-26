@@ -29,10 +29,15 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   # define causal DAG
   dag <- empty_dag() +
     node("U", type="rnorm") +
-    node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
-            link="log", event_duration=risk_period, immunity_duration=Inf) +
+    #node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
+    #        link="log", event_duration=risk_period,
+    #        immunity_duration=risk_period) +
+    node_td("A", type="next_time", formula= ~ U*log(2), model="cox",
+            surv_dist=basehaz_exposure, extrapolate=TRUE,
+            basehaz_grid=seq(0.5, max_t + 1000, 0.5),
+            event_duration=risk_period) +
     node_td("Y", type="next_time", model="cox", surv_dist=basehaz_Y,
-            basehaz_grid=seq(0, max_t + 1000, 0.5),
+            basehaz_grid=seq(0.5, max_t + 1000, 0.5),
             formula= ~ U*log(3) + A*eval(log(rr)),
             event_duration=1, immunity_duration=1, extrapolate=TRUE)
   
@@ -97,15 +102,28 @@ apply_interval_censoring <- function(d_events, cens_width) {
 
 ## constant baseline hazard
 basehaz_constant <- function(t) {
-  return(rep(0.00001, length(t)))
+  return(rep(0.00002, length(t)))
 }
 
-## smooth baseline hazard
+## smooth baseline hazard shape
+smooth_shape <- function(t) {
+  1 +
+    # broad oscillation
+    0.25 * cos(2 * pi * t / 900) +
+    
+    # medium-frequency oscillation
+    0.18 * sin(2 * pi * t / 260 + 0.4) +
+    
+    # three localized peaks
+    0.55 * exp(-0.5 * ((t - 240) / 45)^2) +
+    0.75 * exp(-0.5 * ((t - 630) / 60)^2) +
+    0.50 * exp(-0.5 * ((t - 900) / 40)^2)
+}
+
+## scaling factor used to ensure same cumulative baseline hazard,
+## 0.0108 / integrate(smooth_shape, lower = 0, upper = 1080)$value
 basehaz_smooth <- function(t) {
-  p <- 7.996133e-06 *(1 +
-    0.6 * cos(2 * pi * t / 1000) +
-    1.0 * exp(-0.5 * ((t - 650) / 100)^2))
-  return(p)
+  return(8.033459e-06 * 2 * smooth_shape(t))
 }
 
 ## piece-wise constant baseline hazard
@@ -113,14 +131,30 @@ basehaz_piecewise <- function(t) {
   
   # baseline hazard at pieces
   h <- c(0.000005, 0.000008, 0.000020, 0.000010, 0.000006,
-         0.000007, 0.000015, 0.000018, 0.000008, 0.000005)
+         0.000007, 0.000015, 0.000018, 0.000008, 0.000005,
+         0.000004)
+  widths <- c(rep(100, 10), 80)
   
   # normalize to cumulative hazard = 0.01 over [0, 1000]
-  h <- h * (0.01 / (100 * sum(h)))
+  h <- h * (0.0216 / sum(h * widths))
   
   # piecewise constant lookup
-  i <- floor(t / 100) + 1
-  i <- pmin(i, length(h))
+  i <- findInterval(t, seq(100, 1000, by=100)) + 1L
   
   return(h[i])
+}
+
+## smooth seasonal exposure baseline hazard
+exposure_shape <- function(t) {
+  phase <- 2 * pi * (t - 300) / 365
+  
+  1 +
+    0.50 * cos(phase) +
+    0.15 * cos(2 * phase)
+}
+
+## exposure baseline hazard with the constant coming from:
+## integrate(exposure_shape, lower=0, upper=1080)$value / 1080
+basehaz_exposure <- function(t) {
+  0.001 * exposure_shape(t) / 0.9970182
 }

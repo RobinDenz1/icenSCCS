@@ -1,6 +1,6 @@
 
 ## estimate either standard or spline-based SCCS
-estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df) {
+estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df, conf_int=FALSE) {
   
   data <- copy(data)
   
@@ -48,17 +48,28 @@ estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df) {
   } else {
     d_sccs[, time_point := (start + stop) / 2]
     sccs_mod <- survival::clogit(outcome ~ A + strata(.id) +
-                              offset(log(interval)) + ns(time_point, df=df),
-                              data=d_sccs)
+                                   offset(log(interval)) + ns(time_point, df=df),
+                                 data=d_sccs)
   }
   
-  return(as.vector(coef(sccs_mod))[1])
+  if (conf_int) {
+    ci <- as.vector(confint(sccs_mod)[1,1:2])
+    SE <- sqrt(vcov(sccs_mod)["ATRUE", "ATRUE"])
+  } else {
+    ci <- c(NA, NA)
+    SE <- NA
+  }
+  names(ci) <- c("lower", "upper")
+  beta <- as.vector(coef(sccs_mod))[1]
+  out <- list(beta=beta, CI_beta=ci, SE=SE)
+  
+  return(out)
 }
 
 ## given simulated data, returns a "full" start-stop dataset in which
 ## an exact event time is included that was derived from some imputation
 ## method, using only the interval-censored information
-impute_icens <- function(ldata, risk_period, type="midpoint") {
+impute_icens <- function(ldata, risk_period, type="midpoint", max_t) {
   
   # prepare exposures
   d_exposures <- copy(ldata$exposures)
@@ -85,7 +96,7 @@ impute_icens <- function(ldata, risk_period, type="midpoint") {
     by=".id",
     event_times=d_events,
     first_time=0,
-    last_time=1000,
+    last_time=max_t,
     defaults=list(A=0)
   )
   

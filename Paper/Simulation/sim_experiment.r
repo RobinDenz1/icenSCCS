@@ -10,93 +10,139 @@ library(splines2)
 library(icenSCCS)
 library(splines)
 
-#### simulation with varying n and RR
-sim <- new_sim()
+source("./Paper/Simulation/sim_helpers.r")
 
-sim %<>% set_levels(
-  rr = 2.5,
-  n = 50000,
-  method = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
-             "SCCS (midpoint)", "SCCS (random)"),
-  basehaz = c("constant", "piecewise", "smooth")
-)
-
-sim %<>% set_script(function() {
-  batch({
-    ldata <- sim_example_data(n=L$n, rr=L$rr, basehaz=L$basehaz, risk_period=40,
-                              cens_width=120)
+## main simulation function
+run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
+                           risk_period, cens_width, conf_int, n_cores, seed) {
+  
+  # annoying needed fix, because otherwise run() fails
+  # due to scoping issues
+  global_funs <- ls(envir = .GlobalEnv)
+  global_funs <- global_funs[
+    vapply(global_funs, function(x) is.function(get(x, envir=.GlobalEnv)),
+           logical(1))
+  ]
+  
+  for (name in global_funs) {
+    assign(name, get(name, envir=.GlobalEnv), envir=environment())
+  }
+  
+  # run simulation
+  sim <- new_sim()
+  
+  sim %<>% set_levels(
+    rr = rr,
+    n = n_sim,
+    risk_period = risk_period,
+    cens_width = cens_width,
+    method = methods,
+    basehaz = basehaz,
+    conf_int = conf_int
+  )
+  
+  sim %<>% set_script(function() {
+    batch({
+      ldata <- sim_example_data(n=L$n, rr=L$rr, basehaz=L$basehaz,
+                                risk_period=L$risk_period,
+                                cens_width=L$cens_width, max_t=1080)
+    })
+    
+    if (L$method=="icSCCS_c") {
+      out <- icen_sccs(
+        exposures = ldata$exposures,
+        events = ldata$events_cens,
+        id = ".id",
+        risk_period = L$risk_period,
+        max_t = 1080,
+        time = ".time",
+        basehaz = "constant",
+        conf_int = L$conf_int
+      )
+    } else if (L$method=="icSCCS_pc") {
+      out <- icen_sccs(
+        exposures = ldata$exposures,
+        events = ldata$events_cens,
+        id = ".id",
+        risk_period = L$risk_period,
+        max_t = 1080,
+        time = ".time",
+        basehaz = "piecewise",
+        cuts = c(seq(0, 1000, 100), 1080),
+        conf_int = L$conf_int
+      )
+    } else if (L$method=="icSCCS_ms") {
+      out <- icen_sccs(
+        exposures = ldata$exposures,
+        events = ldata$events_cens,
+        id = ".id",
+        risk_period = L$risk_period,
+        max_t = 1080,
+        time = ".time",
+        basehaz = "smooth",
+        knots = seq(100, 1000, 100),
+        conf_int = L$conf_int
+      )
+    } else if (L$method=="SCCS (exact)") {
+      out <- estimate_sccs(data=ldata$full, spline=TRUE,
+                           cuts=seq(0, 1100, 50), df=10, conf_int=L$conf_int)
+    } else if (L$method=="SCCS (midpoint)") {
+      d_full <- impute_icens(ldata=ldata, risk_period=L$risk_period,
+                             type="midpoint", max_t=1080)
+      out <- estimate_sccs(data=d_full, spline=TRUE,
+                           cuts=c(seq(0, 1080, 50), 1080),
+                           df=10, conf_int=L$conf_int)
+    } else if (L$method=="SCCS (random)") {
+      d_full <- impute_icens(ldata=ldata, risk_period=L$risk_period,
+                             type="random", max_t=1080)
+      out <- estimate_sccs(data=d_full, spline=TRUE,
+                           cuts=c(seq(0, 1080, 50), 1080),
+                           df=10, conf_int=L$conf_int)
+    }
+    
+    if (L$conf_int) {
+      out <- list("beta"=out$beta,
+                  "se"=out$SE,
+                  "ci_lower"=out$CI_beta["lower"],
+                  "ci_upper"=out$CI_beta["upper"])
+    } else {
+      out <- list("beta"=out$beta)
+    }
+    
+    return(out)
   })
   
-  if (L$method=="icSCCS_c") {
-    out <- icen_sccs(
-      exposures = ldata$exposures,
-      events = ldata$events_cens,
-      id = ".id",
-      risk_period = 40,
-      max_t = 1000,
-      time = ".time",
-      basehaz = "constant",
-      conf_int = FALSE
-    )
-  } else if (L$method=="icSCCS_pc") {
-    out <- icen_sccs(
-      exposures = ldata$exposures,
-      events = ldata$events_cens,
-      id = ".id",
-      risk_period = 40,
-      max_t = 1000,
-      time = ".time",
-      basehaz = "piecewise",
-      cuts = seq(0, 1000, 100),
-      conf_int = FALSE
-    )
-  } else if (L$method=="icSCCS_ms") {
-    out <- icen_sccs(
-      exposures = ldata$exposures,
-      events = ldata$events_cens,
-      id = ".id",
-      risk_period = 40,
-      max_t = 1000,
-      time = ".time",
-      basehaz = "smooth",
-      knots = seq(100, 900, 100),
-      conf_int = FALSE
-    )
-  } else if (L$method=="SCCS (exact)") {
-    beta <- estimate_sccs(data=ldata$full, spline=TRUE, cuts=seq(0, 1000, 50),
-                          df=10)
-    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
-  } else if (L$method=="SCCS (midpoint)") {
-    d_full <- impute_icens(ldata=ldata, risk_period=40, type="midpoint")
-    beta <- estimate_sccs(data=d_full, spline=TRUE, cuts=seq(0, 1000, 50),
-                          df=10)
-    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
-  } else if (L$method=="SCCS (random)") {
-    d_full <- impute_icens(ldata=ldata, risk_period=40, type="random")
-    beta <- estimate_sccs(data=d_full, spline=TRUE, cuts=seq(0, 1000, 50),
-                          df=10)
-    out <- list(beta=beta, SE=NA, CI_beta=c(lower=NA, upper=NA))
-  }
-  return(list("beta"=out$beta,
-              "SE"=out$SE,
-              "CI_beta_l"=out$CI_beta["lower"],
-              "CI_beta_u"=out$CI_beta["upper"]))
-})
+  sim %<>% set_config(
+    num_sim = n_repeats,
+    packages = c("data.table", "simDAG", "splines2", "icenSCCS", "MatchTime",
+                 "splines", "survival"),
+    batch_levels = c("n", "rr", "basehaz", "cens_width", "risk_period"),
+    parallel = n_cores > 1,
+    n_cores = n_cores,
+    seed = seed
+  )
+  
+  sim %<>% run()
+  
+  return(sim)
+}
 
-sim %<>% set_config(
-  num_sim = 1000,
-  packages = c("data.table", "simDAG", "splines2", "icenSCCS", "MatchTime",
-               "splines", "survival"),
-  batch_levels = c("n", "log_rr", "basehaz"),
-  parallel = TRUE,
+# simulation with varying baseline hazard
+sim <- run_simulation(
+  n_sim = 50000,
+  n_repeats = 2,
+  rr = 2.5,
+  methods = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
+              "SCCS (midpoint)", "SCCS (random)"),
+  basehaz = c("constant", "piecewise", "smooth"),
+  risk_period = 40,
+  cens_width = 250,#90,
+  conf_int = TRUE,
   n_cores = 8,
-  seed = 42
+  seed = 234
 )
 
-sim %<>% run()
-
-beep()
-
+# prepare sim results
 sim$results <- within(sim$results, {
   log_bias <- log(rr) - beta;
   basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
@@ -138,38 +184,6 @@ ggplot(sim$results, aes(x = method, y = log_bias, fill = method)) +
     plot.margin = margin(15, 20, 15, 15)
   )
 ggsave("simulation_results.pdf", width=11, height=8, dpi=300)
-
-#### simulation with growing censoring width
-
-sim <- new_sim()
-
-sim %<>% set_levels(
-  log_rr = log(2.5),
-  n = c(20000),
-  cens_width = c(50, 100, 300, 500)
-)
-
-sim %<>% set_script(function() {
-  batch({
-    data <- create_data(n=L$n, log_rr=L$log_rr, tau=40)
-    d_cens <- apply_interval_censoring(data=data, tau=40,
-                                       cens_width=L$cens_width)
-    d_times <- get_period_data(data=d_cens)
-  })
-  out <- with(d_times, fit_ic_sccs(a1y1, a0y1, a1y0, a0y0))
-  return(out)
-})
-
-sim %<>% set_config(
-  num_sim = 1000,
-  packages = c("data.table", "simDAG", "MatchTime"),
-  batch_levels = c("n", "log_rr", "cens_width"),
-  parallel = TRUE,
-  n_cores = 8,
-  seed = 42
-)
-
-sim %<>% run()
 
 # plot results
 ggplot(sim$results, aes(x=factor(cens_width), y=log_rr - beta,
