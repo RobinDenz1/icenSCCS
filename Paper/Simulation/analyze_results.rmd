@@ -1,0 +1,289 @@
+---
+title: "Analyze Results of the Simulation Study for icenSCCS"
+author: "Robin Denz"
+date: '`r Sys.Date()`'
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE)
+
+library(ggplot2)
+library(data.table)
+library(flextable)
+library(grDevices)
+
+## prepare simulated results for further analysis
+prepare_sim_results <- function(d_sim) {
+  
+  d_sim <- within(d_sim, {
+    log_bias <- log(rr) - beta;
+    
+    basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
+    basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Hazard";
+    basehaz[basehaz=="smooth"] <- "Smooth Baseline Hazard";
+    
+    # no newlines
+    method1 <- method;
+    method1[method1=="icSCCS_c"] <- "IC SCCS (const)";
+    method1[method1=="icSCCS_ms"] <- "IC SCCS (spline)";
+    method1[method1=="icSCCS_pc"] <- "IC SCCS (piecewise)";
+    method1 <- factor(method1, levels=c("SCCS (exact)", "IC SCCS (const)",
+                                        "IC SCCS (piecewise)",
+                                        "IC SCCS (spline)", "SCCS (midpoint)",
+                                        "SCCS (right)", "SCCS (random)"));
+    # with newlines
+    method2 <- method;
+    method2[method2=="icSCCS_c"] <- "IC SCCS\n(const)";
+    method2[method2=="icSCCS_ms"] <- "IC SCCS\n(spline)";
+    method2[method2=="icSCCS_pc"] <- "IC SCCS\n(piecewise)";
+    method2[method2=="SCCS (exact)"] <- "SCCS\n(exact)";
+    method2[method2=="SCCS (midpoint)"] <- "SCCS\n(midpoint)";
+    method2[method2=="SCCS (random)"] <- "SCCS\n(random)";
+    method2[method2=="SCCS (right)"] <- "SCCS\n(right)";
+    method2 <- factor(method2, levels=c("SCCS\n(exact)", "IC SCCS\n(const)",
+                                        "IC SCCS\n(piecewise)",
+                                        "IC SCCS\n(spline)", "SCCS\n(midpoint)",
+                                        "SCCS\n(right)", "SCCS\n(random)"));
+  })
+  
+  return(d_sim)
+}
+
+## create a table of performance measures with Monte Carlo SEs by scenario
+## expects columns: beta, se, ci_lower, ci_upper,
+## rr (+ the varied design columns)
+get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
+  
+  d <- copy(as.data.table(d_sim))
+  
+  # make sure the CI columns exist (e.g. if no CIs were computed at all)
+  for (v in c("se", "ci_lower", "ci_upper")) {
+    if (!v %in% names(d)) {
+      d[, (v) := NA_real_]
+    }
+  }
+  
+  # identify variables that were varied
+  all_vars <- intersect(c("n", "rr", "risk_period", "cens_width",
+                          "cens_scenario", "method", "basehaz", "conf_int"),
+                        names(d))
+  varies <- vapply(all_vars, function(v) uniqueN(d[[v]]) > 1, logical(1))
+  all_vars <- all_vars[varies]
+  
+  # nothing varied -> group everything together
+  if (length(all_vars) == 0) {
+    d[, .grp := 1L]
+    by_vars <- ".grp"
+  } else {
+    by_vars <- all_vars
+  }
+  
+  # performance measures with MCSEs (formulas as in Morris et al., 2019)
+  stats <- d[, {
+    ok <- is.finite(beta)
+    err <- (beta - log(rr))[ok]
+    n_ok <- length(err)
+    
+    se_ok <- ok & is.finite(se)
+    ci_ok <- ok & is.finite(ci_lower) & is.finite(ci_upper)
+    n_se <- sum(se_ok)
+    n_ci <- sum(ci_ok)
+    
+    # empirical SE and average model-based SE
+    emp_se <- sd(err)
+    mod_se <- sqrt(mean(se[se_ok]^2))
+    
+    # coverage of the CI on the beta scale
+    cover <- mean(ci_lower[ci_ok] <= log(rr)[ci_ok] &
+                    log(rr)[ci_ok] <= ci_upper[ci_ok])
+    
+    list(
+      bias = mean(err),
+      bias_mcse = sd(err) / sqrt(n_ok),
+      emp_se = emp_se,
+      emp_se_mcse = emp_se / sqrt(2 * (n_ok - 1)),
+      mod_se = mod_se,
+      mod_se_mcse = sqrt(var(se[se_ok]^2) / (4 * n_se * mod_se^2)),
+      cover = cover,
+      cover_mcse = sqrt(cover * (1 - cover) / n_ci),
+      mse = mean(err^2),
+      mse_mcse = sd(err^2) / sqrt(n_ok),
+      n_NA = (if (is.null(n_repeats)) .N else n_repeats) - n_ok
+    )
+  }, by=by_vars]
+  
+  if (".grp" %in% names(stats)) {
+    stats[, .grp := NULL]
+  }
+  if (length(all_vars) > 0) {
+    setkeyv(stats, all_vars)
+  }
+  
+  # unformatted version, e.g. for plotting
+  if (raw) {
+    return(stats[])
+  }
+  
+  stats[, `Bias [MCSE]` := fmt_pair(bias, bias_mcse, digits)]
+  stats[, `Emp. SE [MCSE]` := fmt_pair(emp_se, emp_se_mcse, digits)]
+  stats[, `Mod. SE [MCSE]` := fmt_pair(mod_se, mod_se_mcse, digits)]
+  stats[, `Coverage [MCSE]` := fmt_pair(cover, cover_mcse, digits)]
+  stats[, `MSE [MCSE]` := fmt_pair(mse, mse_mcse, digits)]
+  stats[, c("bias", "bias_mcse", "emp_se", "emp_se_mcse", "mod_se",
+            "mod_se_mcse", "cover", "cover_mcse", "mse", "mse_mcse") := NULL]
+  
+  setcolorder(stats,
+              c(all_vars, "Bias [MCSE]", "Emp. SE [MCSE]",
+                "Mod. SE [MCSE]", "Coverage [MCSE]", "MSE [MCSE]", "n_NA"))
+  
+  return(stats[])
+}
+
+# always show a fixed number of digits (round(-0.0001, 3) + 0 avoids "-0.000")
+fmt <- function(x, digits) {
+  x <- round(x, digits) + 0
+  out <- formatC(x, format="f", digits=digits)
+  out[!is.finite(x)] <- "NA"
+  return(out)
+}
+  
+fmt_pair <- function(est, mcse, digits) {
+  return(paste0(fmt(est, digits), " [", fmt(mcse, digits), "]"))
+}
+
+## prints out the table of statistics
+print_stats <- function(d_bias, format="html") {
+  knitr::kable(d_bias, format=format, booktabs=TRUE, digits=3, linesep="",
+               longtable=TRUE)
+}
+```
+
+```{r}
+# read in simulated data
+d_sim1 <- readRDS("./Data/sim1.Rds")
+d_sim2 <- readRDS("./Data/sim2.Rds")
+
+d_sim1 <- prepare_sim_results(d_sim1)
+d_sim2 <- prepare_sim_results(d_sim2)
+
+d_bias1 <- get_stats_table(d_sim1, n_repeats=1000)
+d_bias2 <- get_stats_table(d_sim2, n_repeats=1000) # TODO: look at n NA
+```
+
+# Simulation 1
+
+```{r}
+d_plot <- copy(as.data.table(d_sim1))
+
+# adjust the level names to the actual values in your data
+d_plot[, cens_width := factor(
+  cens_width, levels = c(30, 90, 180),
+  labels = c("Width 30 days", "Width 90 days", "Width 180 days")
+)]
+
+estimator_levels <- levels(droplevels(d_plot$method1))
+pal <- setNames(
+  c(
+    "#0072B2",  # Blue
+    "#E69F00",  # Orange
+    "#009E73",  # Bluish green
+    "#D55E00",  # Vermillion
+    "#56B4E9",  # Sky blue
+    "#CC79A7",  # Reddish purple
+    "#F0E442"   # Yellow
+  ), estimator_levels
+)
+
+lim <- quantile(d_plot$log_bias, c(0.01, 0.99), na.rm = TRUE)
+lim <- lim + c(-1, 1) * 0.05 * diff(lim)
+
+p <- ggplot(d_plot, aes(x = method1, y = log_bias, fill = method1)) +
+  geom_hline(yintercept = 0, linetype = "dashed",
+             colour = "grey30", linewidth = 0.4) +
+  geom_boxplot(width = 0.7, linewidth = 0.3, colour = "grey20",
+               outlier.size = 0.5, outlier.alpha = 0.3) +
+  facet_grid(cols=vars(cens_width), rows=vars(basehaz)) +
+  scale_fill_manual(values = pal, name = NULL) +
+  coord_cartesian(ylim = lim) +
+  guides(fill = guide_legend(nrow = 2)) +
+  labs(x = NULL, y = expression(hat(beta) - beta)) +
+  theme_minimal(base_size = 10) +
+  theme(
+    legend.position = "bottom",
+    legend.key.size = unit(0.35, "cm"),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.spacing = unit(0.8, "lines"),
+    strip.text = element_text(face = "bold", size = 9)
+  )
+
+ggsave("./Plots/sim1_bias.pdf", p, width=7.5, height=8)
+```
+
+```{r}
+print_stats(d_bias1)
+```
+
+# Simulation 2
+
+```{r}
+d_plot <- copy(as.data.table(d_sim2))
+
+# readable labels (adjust to the actual values of cens_scenario / method)
+d_plot[, scenario := factor(
+  cens_scenario,
+  levels = c("S1", "S2", "S3", "S4a", "S4b"),
+  labels = c("S1\nindependent",
+             "S2\nU-dependent",
+             "S3\nexposure-\ntriggered",
+             "S4a\nevent-triggered\n(p = 0.5)",
+             "S4b\nevent-triggered\n(p = 1)")
+)]
+d_plot[, group := factor(
+  ifelse(cens_scenario %in% c("S4a", "S4b"), "informative", "ignorable"),
+  levels = c("ignorable", "informative"),
+  labels = c("Visit process ignorable (S1\u2013S3)",
+             "Visit process informative (S4)")
+)]
+# put the reference method and the proposed method first, e.g.:
+# d_plot[, method := factor(method, levels = c("exact", "icsccs", "midpoint", "random", "right"))]
+
+# zoom the y-axis so that extreme imputation outliers do not squash the boxes
+# (coord_cartesian only clips the display, the boxes and means are unaffected)
+lim <- quantile(d_plot$log_bias, c(0.01, 0.99), na.rm = TRUE)
+lim <- lim + c(-1, 1) * 0.05 * diff(lim)
+
+dodge <- position_dodge(width = 0.8)
+
+p <- ggplot(d_plot, aes(x = scenario, y = log_bias, fill = method1)) +
+  geom_hline(yintercept = 0, linetype = "dashed",
+             colour = "grey30", linewidth = 0.4) +
+  geom_boxplot(position = dodge, width = 0.7, linewidth = 0.35,
+               colour = "grey20", alpha = 0.9,
+               outlier.size = 0.6, outlier.alpha = 0.35) +
+  facet_grid(. ~ group, scales = "free_x", space = "free_x") +
+  scale_fill_manual(values=pal, drop=TRUE) +
+  coord_cartesian(ylim = lim) +
+  guides(fill = guide_legend(nrow = 1)) +
+  labs(x = NULL, y = expression(hat(beta) - beta), fill=NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "bottom",
+    legend.key.size = unit(0.4, "cm"),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.spacing = unit(1.2, "lines"),
+    strip.text = element_text(face = "bold", size = 10),
+    axis.text.x = element_text(lineheight = 0.9),
+    axis.title.y = element_text(margin = margin(r = 6))
+  )
+
+ggsave("./Plots/sim2_bias.pdf", p, width=9, height=4.2)
+```
+
+```{r}
+print_stats(d_bias2)
+```

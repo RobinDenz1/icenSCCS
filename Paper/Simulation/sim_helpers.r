@@ -85,6 +85,10 @@ impute_icens <- function(ldata, risk_period, type="midpoint", max_t) {
     d_events[, time := start + ((stop - start) / 2)]
   } else if (type=="random") {
     d_events[, time := stats::runif(n=.N, min=start, max=stop)]
+  } else if (type=="start") {
+    d_events[, time := start]
+  } else if (type=="stop") {
+    d_events[, time := stop]
   }
   
   d_events[, start := NULL]
@@ -103,4 +107,47 @@ impute_icens <- function(ldata, risk_period, type="midpoint", max_t) {
   setnames(d_full, old="status", new="Y")
   
   return(d_full)
+}
+
+## generate visits, possibly dependent on exposures or events, from a
+## gamma renewal process
+## NOTE: visits for cases only; d_cases: one row per .id with U
+sim_visits <- function(d_cases, max_t, mean_gap, shape=4, gamma_U=0,
+                       d_events=NULL, p_event=0, d_exposures=NULL, p_exp=0,
+                       delay=14) {
+  
+  # background gamma renewal process, rate scaled by exp(gamma_U * U)
+  v <- d_cases[, {
+    mult <- exp(gamma_U * U)
+    n_i <- ceiling(2 * max_t * mult / mean_gap) + 10
+    .(.time = cumsum(rgamma(n_i, shape=shape, rate=shape * mult / mean_gap)))
+  }, by=.id]
+  parts <- list(v)
+  
+  # visits triggered by events / exposures, after an exponential delay
+  if (p_event > 0) {
+    parts[[2]] <- d_events[runif(.N) < p_event,
+                           .(.id, .time = .time + rexp(.N, 1 / delay))]
+  }
+  if (p_exp > 0) {
+    parts[[3]] <- d_exposures[runif(.N) < p_exp,
+                              .(.id, .time = .time + rexp(.N, 1 / delay))]
+  }
+  v <- unique(rbindlist(parts))[.time < max_t]
+  setkey(v, .id, .time)
+  
+  return(v)
+}
+
+## event intervals (start, stop] from visit times
+visits_to_intervals <- function(d_events, d_visits, max_t) {
+  vl <- split(d_visits$.time, d_visits$.id)
+  out <- copy(d_events)
+  out[, c("start", "stop") := {
+    b <- c(0, vl[[as.character(.BY$.id)]], max_t)
+    j <- findInterval(.time, b, left.open=TRUE)
+    list(b[j], b[j + 1])
+  }, by=.id]
+  
+  return(unique(out[, .(.id, start, stop)]))
 }

@@ -29,9 +29,6 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   # define causal DAG
   dag <- empty_dag() +
     node("U", type="rnorm") +
-    #node_td("A", type="next_time", formula= ~ log(0.001) + U*log(2),
-    #        link="log", event_duration=risk_period,
-    #        immunity_duration=risk_period) +
     node_td("A", type="next_time", formula= ~ U*log(2), model="cox",
             surv_dist=basehaz_exposure, extrapolate=TRUE,
             basehaz_grid=seq(0.5, max_t + 1000, 0.5),
@@ -69,7 +66,9 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   
   # make the events interval-censored
   d_events_cens <- apply_interval_censoring(
-    d_events = copy(d_events), cens_width=cens_width
+    d_events = copy(d_events),
+    cens_width = cens_width,
+    max_t = max_t
   )
   
   # put all datasets together
@@ -88,12 +87,13 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
 #       observations every "cens_width" days, so that everyones events
 #       are interval-censored on the same grid
 #' @importFrom data.table :=
-apply_interval_censoring <- function(d_events, cens_width) {
+apply_interval_censoring <- function(d_events, cens_width, max_t) {
   
   start <- stop <- .time <- NULL
   
-  d_events[, start := (floor(.time / cens_width))*cens_width]
-  d_events[, stop := (floor(.time / cens_width) + 1)*cens_width]
+  d_events[, stop  := ceiling(.time / cens_width) * cens_width]
+  d_events[, start := stop - cens_width]
+  d_events[, stop  := pmin(stop, max_t)]
   d_events[, .time := NULL]
   d_events <- unique(d_events)
   
@@ -107,7 +107,7 @@ basehaz_constant <- function(t) {
 
 ## smooth baseline hazard shape
 smooth_shape <- function(t) {
-  1 +
+  out <- 1 +
     # broad oscillation
     0.25 * cos(2 * pi * t / 900) +
     
@@ -118,6 +118,7 @@ smooth_shape <- function(t) {
     0.55 * exp(-0.5 * ((t - 240) / 45)^2) +
     0.75 * exp(-0.5 * ((t - 630) / 60)^2) +
     0.50 * exp(-0.5 * ((t - 900) / 40)^2)
+  return(out)
 }
 
 ## scaling factor used to ensure same cumulative baseline hazard,
@@ -135,7 +136,7 @@ basehaz_piecewise <- function(t) {
          0.000004)
   widths <- c(rep(100, 10), 80)
   
-  # normalize to cumulative hazard = 0.01 over [0, 1000]
+  # normalize to cumulative hazard = 0.0216 over [0, 1080]
   h <- h * (0.0216 / sum(h * widths))
   
   # piecewise constant lookup
@@ -147,14 +148,12 @@ basehaz_piecewise <- function(t) {
 ## smooth seasonal exposure baseline hazard
 exposure_shape <- function(t) {
   phase <- 2 * pi * (t - 300) / 365
-  
-  1 +
-    0.50 * cos(phase) +
-    0.15 * cos(2 * phase)
+  out <- 1 + 0.50 * cos(phase) + 0.15 * cos(2 * phase)
+  return(out)
 }
 
 ## exposure baseline hazard with the constant coming from:
 ## integrate(exposure_shape, lower=0, upper=1080)$value / 1080
 basehaz_exposure <- function(t) {
-  0.001 * exposure_shape(t) / 0.9970182
+  return(0.001 * exposure_shape(t) / 0.9970182)
 }

@@ -17,7 +17,7 @@ prepare_times <- function(ltimes) {
     ltimes$d_events[, c(".id", ".id_event")],
     by=".id",
     allow.cartesian = TRUE,
-    all.x = TRUE,
+    all.x = FALSE,
     all.y = FALSE
   )
   
@@ -95,6 +95,8 @@ get_period_data <- function(data) {
     d_times <- dcast(d_times, .id ~ strata, value.var="value", fill=0)
   }
   
+  d_times <- ensure_strata_cols(d_times)
+  
   return(d_times)
 }
 
@@ -159,6 +161,7 @@ get_mspline_data <- function(data, knots, degree, boundary_knots) {
   )
   
   d_wide <- dcast(d_wide, .id + basis ~ strata, value.var="value", fill=0)
+  d_wide <- ensure_strata_cols(d_wide)
   
   # convert basis name M1, M2, ... to integer
   d_wide[, k := as.integer(sub("M", "", basis))]
@@ -199,4 +202,13 @@ prepare_ic_sccs <- function(d_periods, K) {
   )
   
   return(out)
+}
+
+## make sure that all strata are in the data
+#' @importFrom data.table set
+ensure_strata_cols <- function(data, cols=c("d00", "d01", "d10", "d11")) {
+  for (col in setdiff(cols, names(data))) {
+    set(data, j=col, value=0)
+  }
+  return(data)
 }
