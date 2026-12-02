@@ -1,4 +1,8 @@
 
+# Package
+
+- rename RR to IRR everywhere
+
 # Paper Structure
 
 - Introduction

@@ -12,12 +12,12 @@ test_that("constant basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "constant"
   )
   
-  expect_equal(round(fit1$RR, 3), 2.768)
-  expect_equal(round(fit1$CI_RR, 3), c(lower=1.952, upper=3.925))
+  expect_equal(round(fit1$RR, 3), 2.139)
+  expect_equal(round(fit1$CI_RR, 3), c(lower=1.582, upper=2.892))
   
   # without conf_int
   fit2 <- icen_sccs(
@@ -26,12 +26,12 @@ test_that("constant basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "constant",
     conf_int = FALSE
   )
   
-  expect_equal(round(fit2$RR, 3), 2.768)
+  expect_equal(round(fit2$RR, 3), 2.139)
   expect_equal(fit2$CI_RR, NULL)
   expect_equal(fit2$hessian, NULL)
   
@@ -61,7 +61,7 @@ test_that("with piece-wise constant basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "piecewise",
     cuts = seq(0, 1000, 50)
   )
@@ -73,7 +73,7 @@ test_that("with piece-wise constant basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "piecewise",
     cuts = seq(0, 1000, 100)
   )
@@ -85,15 +85,15 @@ test_that("with piece-wise constant basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "piecewise",
     cuts = seq(0, 1000, 50),
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 3.471)
-  expect_equal(round(fit2$RR, 3), 2.995)
-  expect_equal(round(fit3$RR, 3), 3.471)
+  expect_equal(round(fit1$RR, 3), 2.282)
+  expect_equal(round(fit2$RR, 3), 2.139)
+  expect_equal(round(fit3$RR, 3), 2.282)
   
   expect_true(length(fit1$lambda)==20)
   expect_true(length(fit2$lambda)==10)
@@ -130,7 +130,7 @@ test_that("with smooth basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "smooth",
     knots = c(100, 300, 600, 700)
   )
@@ -142,7 +142,7 @@ test_that("with smooth basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "smooth",
     knots = c(100, 110, 300, 600, 700, 730, 800, 900)
   )
@@ -154,16 +154,16 @@ test_that("with smooth basehaz", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "smooth",
     knots = c(100, 300, 600, 700),
     degree = 4,
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 3.057)
-  expect_equal(round(fit2$RR, 3), 3.082)
-  expect_equal(round(fit3$RR, 3), 3.080)
+  expect_equal(round(fit1$RR, 3), 2.207)
+  expect_equal(round(fit2$RR, 3), 2.231)
+  expect_equal(round(fit3$RR, 3), 2.212)
   
   expect_true(length(fit1$gamma)==8)
   expect_true(length(fit2$gamma)==12)
@@ -192,6 +192,98 @@ test_that("with smooth basehaz", {
   expect_equal(as.vector(coef(fit3)), c(fit3$beta, fit3$gamma[-1]))
 })
 
+test_that("using different start times per individual", {
+  
+  set.seed(1234455)
+  ldata2 <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+  
+  # a single start time > 0
+  fit1 <- icen_sccs(
+    exposures = ldata2$exposures,
+    events = ldata2$events_cens,
+    id = ".id",
+    time = ".time",
+    risk_period = 40,
+    obs_start = 4,
+    obs_end = 1000,
+    basehaz = "constant"
+  )
+  fit1$d_periods[, sum := d00 + d01 + d10 + d11]
+  
+  expect_true(all(round(fit1$d_periods$sum)==996))
+  
+  # varying start times
+  set.seed(1234)
+  d_start <- data.frame(.id=unique(ldata2$full$.id),
+                        .time=runif(n=length(unique(ldata2$full$.id)), 0, 4))
+  
+  fit2 <- icen_sccs(
+    exposures = ldata2$exposures,
+    events = ldata2$events_cens,
+    id = ".id",
+    time = ".time",
+    risk_period = 40,
+    obs_start = d_start,
+    obs_end = 1000,
+    basehaz = "constant"
+  )
+  fit2$d_periods[, sum := d00 + d01 + d10 + d11]
+  
+  expect_true(all(fit2$d_periods$sum > 996))
+})
+
+test_that("using different end times per individual", {
+  
+  # varying end times
+  set.seed(1234)
+  d_stop <- data.frame(
+    .id = unique(ldata$full$.id),
+    .time = runif(n=length(unique(ldata$full$.id)), 990, 1000)
+  )
+  
+  fit2 <- icen_sccs(
+    exposures = ldata$exposures,
+    events = ldata$events_cens,
+    id = ".id",
+    time = ".time",
+    risk_period = 40,
+    obs_start = 0,
+    obs_end = d_stop,
+    basehaz = "constant"
+  )
+  fit2$d_periods[, sum := d00 + d01 + d10 + d11]
+  
+  expect_true(all(fit2$d_periods$sum > 990))
+})
+
+test_that("using different start and end times per individual", {
+  
+  # varying end times
+  set.seed(1234)
+  
+  d_start <- data.frame(.id=unique(ldata$full$.id),
+                        .time=runif(n=length(unique(ldata$full$.id)), 0, 4))
+  
+  d_stop <- data.frame(
+    .id = unique(ldata$full$.id),
+    .time = runif(n=length(unique(ldata$full$.id)), 990, 1000)
+  )
+  
+  fit2 <- icen_sccs(
+    exposures = ldata$exposures,
+    events = ldata$events_cens,
+    id = ".id",
+    time = ".time",
+    risk_period = 40,
+    obs_start = d_start,
+    obs_end = d_stop,
+    basehaz = "constant"
+  )
+  fit2$d_periods[, sum := d00 + d01 + d10 + d11]
+  
+  expect_true(all(fit2$d_periods$sum > 986))
+})
+
 test_that("some S3 methods checks", {
   
   fit1 <- icen_sccs(
@@ -200,7 +292,7 @@ test_that("some S3 methods checks", {
     id = ".id",
     time = ".time",
     risk_period = 40,
-    max_t = 1000,
+    obs_end = 1000,
     basehaz = "smooth",
     knots = c(100, 110, 300, 800, 900)
   )

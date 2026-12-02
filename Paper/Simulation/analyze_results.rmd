@@ -17,7 +17,7 @@ library(grDevices)
 prepare_sim_results <- function(d_sim) {
   
   d_sim <- within(d_sim, {
-    log_bias <- log(rr) - beta;
+    log_bias <- beta - log(rr);
     
     basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
     basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Hazard";
@@ -176,7 +176,6 @@ d_bias2 <- get_stats_table(d_sim2, n_repeats=1000) # TODO: look at n NA
 ```{r}
 d_plot <- copy(as.data.table(d_sim1))
 
-# adjust the level names to the actual values in your data
 d_plot[, cens_width := factor(
   cens_width, levels = c(30, 90, 180),
   labels = c("Width 30 days", "Width 90 days", "Width 180 days")
@@ -195,9 +194,6 @@ pal <- setNames(
   ), estimator_levels
 )
 
-lim <- quantile(d_plot$log_bias, c(0.01, 0.99), na.rm = TRUE)
-lim <- lim + c(-1, 1) * 0.05 * diff(lim)
-
 p <- ggplot(d_plot, aes(x = method1, y = log_bias, fill = method1)) +
   geom_hline(yintercept = 0, linetype = "dashed",
              colour = "grey30", linewidth = 0.4) +
@@ -205,7 +201,6 @@ p <- ggplot(d_plot, aes(x = method1, y = log_bias, fill = method1)) +
                outlier.size = 0.5, outlier.alpha = 0.3) +
   facet_grid(cols=vars(cens_width), rows=vars(basehaz)) +
   scale_fill_manual(values = pal, name = NULL) +
-  coord_cartesian(ylim = lim) +
   guides(fill = guide_legend(nrow = 2)) +
   labs(x = NULL, y = expression(hat(beta) - beta)) +
   theme_minimal(base_size = 10) +
@@ -248,13 +243,6 @@ d_plot[, group := factor(
   labels = c("Visit process ignorable (S1\u2013S3)",
              "Visit process informative (S4)")
 )]
-# put the reference method and the proposed method first, e.g.:
-# d_plot[, method := factor(method, levels = c("exact", "icsccs", "midpoint", "random", "right"))]
-
-# zoom the y-axis so that extreme imputation outliers do not squash the boxes
-# (coord_cartesian only clips the display, the boxes and means are unaffected)
-lim <- quantile(d_plot$log_bias, c(0.01, 0.99), na.rm = TRUE)
-lim <- lim + c(-1, 1) * 0.05 * diff(lim)
 
 dodge <- position_dodge(width = 0.8)
 
@@ -266,7 +254,6 @@ p <- ggplot(d_plot, aes(x = scenario, y = log_bias, fill = method1)) +
                outlier.size = 0.6, outlier.alpha = 0.35) +
   facet_grid(. ~ group, scales = "free_x", space = "free_x") +
   scale_fill_manual(values=pal, drop=TRUE) +
-  coord_cartesian(ylim = lim) +
   guides(fill = guide_legend(nrow = 1)) +
   labs(x = NULL, y = expression(hat(beta) - beta), fill=NULL) +
   theme_minimal(base_size = 11) +

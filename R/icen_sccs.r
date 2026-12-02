@@ -5,16 +5,16 @@
 #' @importFrom data.table as.data.table
 #' @importFrom data.table setnames
 #' @export
-icen_sccs <- function(exposures, events, id, risk_period, max_t,
-                      time="time", start="start", stop="stop",
+icen_sccs <- function(exposures, events, id, risk_period, obs_start=0,
+                      obs_end, time="time", start="start", stop="stop",
                       conf_int=TRUE, conf_level=0.95,
                       basehaz="constant", cuts=NULL, knots=NULL, degree=3,
                       optim_method="BFGS", ...) {
   
   check_inputs_icen_sccs(exposures=exposures, events=events, id=id,
-                         risk_period=risk_period, max_t=max_t,
-                         time=time, start=start, stop=stop, basehaz=basehaz,
-                         cuts=cuts, knots=knots, degree=degree,
+                         risk_period=risk_period, obs_start=obs_start,
+                         obs_end=obs_end, time=time, start=start, stop=stop,
+                         basehaz=basehaz, cuts=cuts, knots=knots, degree=degree,
                          conf_int=conf_int, conf_level=conf_level)
   
   d_exposures <- as.data.table(copy(exposures))
@@ -24,8 +24,19 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   setnames(d_exposures, old=c(id, time), new=c(".id", ".time"))
   setnames(d_events, old=c(id, start, stop), new=c(".id", ".start", ".stop"))
   
+  if (is.data.frame(obs_start)) {
+    obs_start <- as.data.table(copy(obs_start))
+    setnames(obs_start, old=c(id, time), new=c(".id", ".time"))
+  }
+  
+  if (is.data.frame(obs_end)) {
+    obs_end <- as.data.table(copy(obs_end))
+    setnames(obs_end, old=c(id, time), new=c(".id", ".time"))
+  }
+  
   # correct id - event representation
-  ltimes <- prepare_times(list(d_exposures=d_exposures, d_events=d_events))
+  ltimes <- prepare_times(list(d_exposures=d_exposures, d_events=d_events),
+                          obs_start=obs_start, obs_end=obs_end)
   
   if (basehaz=="constant" && !is.null(cuts)) {
     warning("Argument 'cuts' is ignored if basehaz='constant'.", call.=FALSE)
@@ -37,7 +48,8 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
     d_exposures = ltimes$d_exposures,
     d_events = ltimes$d_events,
     tau = risk_period,
-    max_t = max_t,
+    obs_start = ltimes$obs_start,
+    obs_end = ltimes$obs_end,
     cuts = cuts
   )
   
@@ -47,7 +59,8 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
   } else if (basehaz=="smooth") {
     requireNamespace("splines2", quietly=TRUE)
     d_periods <- get_mspline_data(data=d_full, knots=knots, degree=degree,
-                                  boundary_knots=c(0, max_t))
+                                  boundary_knots=c(min(d_full$.start),
+                                                   max(d_full$.stop)))
   }
   
   # get maximum likelihood estimate
@@ -66,7 +79,10 @@ icen_sccs <- function(exposures, events, id, risk_period, max_t,
     events = events,
     id = id,
     risk_period = risk_period,
-    max_t = max_t,
+    obs_start = obs_start,
+    obs_end = obs_end,
+    min_t = min(d_full$.start),
+    max_t = max(d_full$.stop),
     time = time,
     start = start,
     stop = stop,

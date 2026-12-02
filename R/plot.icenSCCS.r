@@ -41,7 +41,9 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
   } else if (x$inputs$basehaz=="smooth") {
     
     if (is.null(time_grid)) {
-      time_grid <- c(0, sort(unique(x$inputs$exposures$.time)), x$inputs$max_t)
+      time_grid <- c(x$inputs$min_t,
+                     sort(unique(x$inputs$exposures$.time)),
+                     x$inputs$max_t)
     }
     
     # get the spline, as previously
@@ -49,7 +51,7 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
       x = time_grid,
       knots = x$inputs$knots,
       degree = x$inputs$degree,
-      Boundary.knots = c(0, x$inputs$max_t),
+      Boundary.knots = c(x$inputs$min_t, x$inputs$max_t),
       intercept = TRUE
     )
     
@@ -68,7 +70,7 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
   }
   
   # exposure density plot
-  p2 <- ggplot(x$inputs$exposures, aes(x=.time)) +
+  p2 <- ggplot(x$inputs$exposures, aes(x=.data[[x$inputs$time]])) +
     geom_histogram(aes(y=after_stat(density)), bins=30, fill="skyblue",
                    color="white", alpha=0.7) +
     geom_density(color="red", linewidth=1.2) +

@@ -9,21 +9,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         1.018 0.178 2.768        1.952        3.925 5.712  <0.001
+         0.760 0.154 2.139        1.582        2.892 4.943  <0.001
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1462.092
+        Log-likelihood:        -1893.452
       
 
 ---
@@ -37,21 +37,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    RR
-         1.018 2.768
+         0.760 2.139
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1462.092
+        Log-likelihood:        -1893.452
       
 
 ---
@@ -62,9 +62,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.768 (95% CI 1.952, 3.925), p < 0.001
+      Exposure effect: RR = 2.139 (95% CI 1.582, 2.892), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -76,9 +76,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.768
+      Exposure effect: RR = 2.139
       Optimization: converged (BFGS)
       
 
@@ -101,21 +101,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         1.244 0.170 3.471        2.486        4.847 7.305  <0.001
+         0.825 0.136 2.282        1.747        2.980 6.054  <0.001
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1452.532
+        Log-likelihood:        -1885.559
       
 
 ---
@@ -129,21 +129,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         1.097 0.181 2.995        2.102        4.267 6.072  <0.001
+         0.761 0.156 2.139        1.576        2.904 4.877  <0.001
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1458.204
+        Log-likelihood:        -1891.155
       
 
 ---
@@ -157,21 +157,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    RR
-         1.244 3.471
+         0.825 2.282
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1452.532
+        Log-likelihood:        -1885.559
       
 
 ---
@@ -182,9 +182,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 3.471 (95% CI 2.486, 4.847), p < 0.001
+      Exposure effect: RR = 2.282 (95% CI 1.747, 2.980), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -196,9 +196,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.995 (95% CI 2.102, 4.267), p < 0.001
+      Exposure effect: RR = 2.139 (95% CI 1.576, 2.904), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -210,9 +210,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 3.471
+      Exposure effect: RR = 2.282
       Optimization: converged (BFGS)
       
 
@@ -235,21 +235,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         1.117 0.184 3.057        2.132        4.384 6.077  <0.001
+         0.792 0.154 2.207        1.633        2.982 5.152  <0.001
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1458.386
+        Log-likelihood:        -1891.499
       
 
 ---
@@ -263,21 +263,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         1.126 0.182 3.082        2.159        4.399 6.201  <0.001
+         0.803 0.158 2.231        1.638        3.039 5.089  <0.001
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1458.032
+        Log-likelihood:        -1890.535
       
 
 ---
@@ -291,21 +291,21 @@
       ==============================================
       
       Study information:
-        Individuals:           738
-        Exposure instances:    605
-        Event intervals:       776
+        Individuals:           779
+        Exposure instances:    1720
+        Event intervals:       826
         Risk period:           40
         Observation period:    [0, 1000]
       
       Estimation results:
       
        log(RR)    RR
-         1.125 3.080
+         0.794 2.212
       
       Optimization:
         Method:                BFGS
         Status:                converged
-        Log-likelihood:        -1458.321
+        Log-likelihood:        -1890.810
       
 
 ---
@@ -316,9 +316,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 3.057 (95% CI 2.132, 4.384), p < 0.001
+      Exposure effect: RR = 2.207 (95% CI 1.633, 2.982), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -330,9 +330,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 3.082 (95% CI 2.159, 4.399), p < 0.001
+      Exposure effect: RR = 2.231 (95% CI 1.638, 3.039), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -344,9 +344,9 @@
       
       Interval-censored Self-Controlled Case Series
       
-      n = 738, exposure instances = 605, event intervals = 776
+      n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 3.080
+      Exposure effect: RR = 2.212
       Optimization: converged (BFGS)
       
 

@@ -15,9 +15,10 @@ warnifnotm <- function(assert, ...) {
 }
 
 ## input checks for the icen_sccs() function
-check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
+check_inputs_icen_sccs <- function(exposures, events, id, risk_period,
                                    time, start, stop, basehaz, cuts, knots,
-                                   degree, conf_int, conf_level) {
+                                   degree, conf_int, conf_level, obs_start,
+                                   obs_end) {
   
   # supplied data.frames have correct format
   stopifnotm(is.data.frame(exposures) && ncol(exposures)==2,
@@ -60,8 +61,6 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # scalar numbers
   stopifnotm(length(risk_period)==1 && is.numeric(risk_period) &&
                risk_period > 0, "'risk_period' must be a single number > 0.")
-  stopifnotm(length(max_t)==1 && is.numeric(max_t) &&
-               max_t > 0, "'max_t' must be a single number > 0.")
   stopifnotm(length(degree)==1 && is.numeric(degree) &&
                degree > 0, "'degree' must be a single number > 0.")
   stopifnotm(length(conf_level)==1 && is.numeric(conf_level) &&
@@ -81,6 +80,36 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period, max_t,
   # conf_int
   stopifnotm(length(conf_int)==1 && is.logical(conf_int),
              "'conf_int' must be either TRUE or FALSE.")
+  # obs_start
+  stopifnotm(is.data.frame(obs_start) ||
+               (length(obs_start)==1 && is.numeric(obs_start)),
+             "'obs_start' must either be a single number or a ",
+             "data.frame containing one entry for each 'id' in 'exposures'.")
+  # obs_end
+  stopifnotm(is.data.frame(obs_end) ||
+               (length(obs_end)==1 && is.numeric(obs_end)),
+             "'obs_end' must either be a single number or a data.frame",
+             "containing one entry for each 'id' in 'exposures'.")
+  
+  if (is.data.frame(obs_start)) {
+    stopifnotm(id %in% colnames(obs_start),
+               "'id' must be the name of a column in 'obs_start'.")
+    stopifnotm(time %in% colnames(obs_start),
+               "'time' must be the name of a column in 'obs_start'.")
+    stopifnotm(all(exposures[[id]] %in% obs_start[[id]]),
+               "If 'obs_start' is supplied as a data.frame, it should",
+               "include an entry for every 'id' in 'exposures'.")
+  }
+  
+  if (is.data.frame(obs_end)) {
+    stopifnotm(id %in% colnames(obs_end),
+               "'id' must be the name of a column in 'obs_end'.")
+    stopifnotm(time %in% colnames(obs_end),
+               "'time' must be the name of a column in 'obs_start'.")
+    stopifnotm(all(exposures[[id]] %in% obs_end[[id]]),
+               "If 'obs_end' is supplied as a data.frame, it should",
+               "include an entry for every 'id' in 'exposures'.")
+  }
   
   # combinations of arguments that need to be specified
   if (basehaz=="piecewise" && is.null(cuts)) {
