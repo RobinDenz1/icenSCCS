@@ -17,8 +17,8 @@
       
       Estimation results:
       
-       log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         0.760 0.154 2.139        1.582        2.892 4.943  <0.001
+       log(IRR)    SE   IRR 95% CI lower 95% CI upper     z p-value
+          0.760 0.154 2.139        1.582        2.892 4.943  <0.001
       
       Optimization:
         Method:                BFGS
@@ -45,8 +45,8 @@
       
       Estimation results:
       
-       log(RR)    RR
-         0.760 2.139
+       log(IRR)   IRR
+          0.760 2.139
       
       Optimization:
         Method:                BFGS
@@ -64,7 +64,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.139 (95% CI 1.582, 2.892), p < 0.001
+      Exposure effect: IRR = 2.139 (95% CI 1.582, 2.892), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -78,7 +78,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.139
+      Exposure effect: IRR = 2.139
       Optimization: converged (BFGS)
       
 
@@ -109,8 +109,8 @@
       
       Estimation results:
       
-       log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         0.825 0.136 2.282        1.747        2.980 6.054  <0.001
+       log(IRR)    SE   IRR 95% CI lower 95% CI upper     z p-value
+          0.825 0.136 2.282        1.747        2.980 6.054  <0.001
       
       Optimization:
         Method:                BFGS
@@ -137,8 +137,8 @@
       
       Estimation results:
       
-       log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         0.761 0.156 2.139        1.576        2.904 4.877  <0.001
+       log(IRR)    SE   IRR 95% CI lower 95% CI upper     z p-value
+          0.761 0.156 2.139        1.576        2.904 4.877  <0.001
       
       Optimization:
         Method:                BFGS
@@ -165,8 +165,8 @@
       
       Estimation results:
       
-       log(RR)    RR
-         0.825 2.282
+       log(IRR)   IRR
+          0.825 2.282
       
       Optimization:
         Method:                BFGS
@@ -184,7 +184,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.282 (95% CI 1.747, 2.980), p < 0.001
+      Exposure effect: IRR = 2.282 (95% CI 1.747, 2.980), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -198,7 +198,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.139 (95% CI 1.576, 2.904), p < 0.001
+      Exposure effect: IRR = 2.139 (95% CI 1.576, 2.904), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -212,7 +212,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.282
+      Exposure effect: IRR = 2.282
       Optimization: converged (BFGS)
       
 
@@ -243,8 +243,8 @@
       
       Estimation results:
       
-       log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         0.792 0.154 2.207        1.633        2.982 5.152  <0.001
+       log(IRR)    SE   IRR 95% CI lower 95% CI upper     z p-value
+          0.792 0.154 2.207        1.633        2.982 5.152  <0.001
       
       Optimization:
         Method:                BFGS
@@ -271,8 +271,8 @@
       
       Estimation results:
       
-       log(RR)    SE    RR 95% CI lower 95% CI upper     z p-value
-         0.803 0.158 2.231        1.638        3.039 5.089  <0.001
+       log(IRR)    SE   IRR 95% CI lower 95% CI upper     z p-value
+          0.803 0.158 2.231        1.638        3.039 5.089  <0.001
       
       Optimization:
         Method:                BFGS
@@ -299,8 +299,8 @@
       
       Estimation results:
       
-       log(RR)    RR
-         0.794 2.212
+       log(IRR)   IRR
+          0.794 2.212
       
       Optimization:
         Method:                BFGS
@@ -318,7 +318,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.207 (95% CI 1.633, 2.982), p < 0.001
+      Exposure effect: IRR = 2.207 (95% CI 1.633, 2.982), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -332,7 +332,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.231 (95% CI 1.638, 3.039), p < 0.001
+      Exposure effect: IRR = 2.231 (95% CI 1.638, 3.039), p < 0.001
       Optimization: converged (BFGS)
       
 
@@ -346,7 +346,7 @@
       
       n = 779, exposure instances = 1720, event intervals = 826
       
-      Exposure effect: RR = 2.212
+      Exposure effect: IRR = 2.212
       Optimization: converged (BFGS)
       
 

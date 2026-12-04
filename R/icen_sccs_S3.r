@@ -14,7 +14,7 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   id <- inp$id
   
   # study information
-  n <- length(unique(c(exposures[[id]], events[[id]])))
+  n <- length(unique(events[[id]]))
   n_exposure_instances <- nrow(exposures)
   n_event_intervals <- nrow(events)
   
@@ -28,25 +28,26 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   cat(sprintf("  Exposure instances:    %d\n", n_exposure_instances))
   cat(sprintf("  Event intervals:       %d\n", n_event_intervals))
   cat(sprintf("  Risk period:           %s\n", format(inp$risk_period)))
-  cat(sprintf("  Observation period:    [0, %s]\n", format(inp$max_t)))
+  cat(sprintf("  Observation period:    [%s, %s]\n", format(inp$min_t),
+              format(inp$max_t)))
   cat("\n")
   
   # estimation results
   cat("Estimation results:\n\n")
   
   beta <- object$beta
-  RR <- object$RR
+  IRR <- object$IRR
   
   if (!is.null(object$SE)) {
     
-    ci <- object$CI_RR
+    ci <- object$CI_IRR
     conf_pct <- 100 * inp$conf_level
     
     # build a table to store the output in
     results <- data.frame(
       Estimate = beta,
       SE = object$SE,
-      RR = RR,
+      IRR = IRR,
       CI_lower = ci[["lower"]],
       CI_upper = ci[["upper"]],
       z = object$z,
@@ -55,15 +56,16 @@ summary.icenSCCS <- function(object, digits=3, ...) {
       check.names = FALSE
     )
     
-    names(results) <- c("log(RR)", "SE", "RR", paste0(conf_pct, "% CI lower"),
+    names(results) <- c("log(IRR)", "SE", "IRR", paste0(conf_pct, "% CI lower"),
                         paste0(conf_pct, "% CI upper"), "z", "p-value")
     
     ## format the display without destroying the underlying names
     results_print <- results
-    results_print[["log(RR)"]] <- formatC(results[["log(RR)"]], format="f",
+    results_print[["log(IRR)"]] <- formatC(results[["log(IRR)"]], format="f",
                                           digits=digits)
     results_print[["SE"]] <- formatC(results[["SE"]], format="f", digits=digits)
-    results_print[["RR"]] <-formatC(results[["RR"]], format="f", digits=digits)
+    results_print[["IRR"]] <- formatC(results[["IRR"]], format="f",
+                                      digits=digits)
     
     results_print[[paste0(conf_pct, "% CI lower")]] <- formatC(
       results[[paste0(conf_pct, "% CI lower")]],
@@ -88,16 +90,16 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   } else {
     results <- data.frame(
       Estimate = beta,
-      RR = RR,
+      IRR = IRR,
       row.names = "Exposure",
       check.names = FALSE
     )
     
-    names(results) <- c("log(RR)", "RR")
+    names(results) <- c("log(IRR)", "IRR")
     
-    results[["log(RR)"]] <- formatC(results[["log(RR)"]], format="f",
-                                    digits=digits)
-    results[["RR"]] <- formatC(results[["RR"]], format="f", digits=digits)
+    results[["log(IRR)"]] <- formatC(results[["log(IRR)"]], format="f",
+                                     digits=digits)
+    results[["IRR"]] <- formatC(results[["IRR"]], format="f", digits=digits)
     
     print(results, row.names=FALSE)
   }
@@ -146,9 +148,9 @@ print.icenSCCS <- function(x, digits=3, ...) {
   if (!is.null(x$SE)) {
     
     cat("\n")
-    cat(sprintf("Exposure effect: RR = %.*f", digits, x$RR))
+    cat(sprintf("Exposure effect: IRR = %.*f", digits, x$IRR))
     cat(sprintf(" (%.*f%% CI %.*f, %.*f)", 0, conf_pct, digits,
-                x$CI_RR[["lower"]], digits, x$CI_RR[["upper"]]))
+                x$CI_IRR[["lower"]], digits, x$CI_IRR[["upper"]]))
     
     cat(sprintf(", p %s\n",
                 ifelse(x$p_value < 0.001, "< 0.001",
@@ -157,7 +159,7 @@ print.icenSCCS <- function(x, digits=3, ...) {
     
   } else {
     cat("\n")
-    cat(sprintf("Exposure effect: RR = %.*f\n", digits, x$RR))
+    cat(sprintf("Exposure effect: IRR = %.*f\n", digits, x$IRR))
   }
   
   # optimization status
@@ -213,5 +215,17 @@ vcov.icenSCCS <- function(object, ...) {
 ## S3 function to conveniently return the log-likelihood
 #' @exportS3Method
 logLik.icenSCCS <- function(object, ...) {
-  return(object$logLik)
+  
+  # number of estimated parameters
+  df <- length(stats::coef(object))
+  
+  # number of individual-level likelihood contributions
+  nobs <- length(unique(object$d_periods$.id))
+  
+  return(structure(
+    object$logLik,
+    df = df,
+    nobs = nobs,
+    class = "logLik"
+  ))
 }

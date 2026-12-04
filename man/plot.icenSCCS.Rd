@@ -39,7 +39,7 @@ library(icenSCCS)
 
 # simulate some example data
 set.seed(1234)
-ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+ldata <- sim_example_data(n=20000, irr=2.5, risk_period=40)
 
 fit <- icen_sccs(
   exposures = ldata$exposures,
@@ -47,7 +47,7 @@ fit <- icen_sccs(
   id = ".id",
   time = ".time",
   risk_period = 40,
-  max_t = 1000,
+  obs_end = 1000,
   basehaz = "smooth",
   knots = seq(50, 950, 100),
   degree = 3

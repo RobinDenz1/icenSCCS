@@ -1,7 +1,7 @@
 
 # simulate some example data
 set.seed(1234)
-ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+ldata <- sim_example_data(n=20000, irr=2.5, risk_period=40)
 
 test_that("constant basehaz", {
   
@@ -16,8 +16,8 @@ test_that("constant basehaz", {
     basehaz = "constant"
   )
   
-  expect_equal(round(fit1$RR, 3), 2.139)
-  expect_equal(round(fit1$CI_RR, 3), c(lower=1.582, upper=2.892))
+  expect_equal(round(fit1$IRR, 3), 2.139)
+  expect_equal(round(fit1$CI_IRR, 3), c(lower=1.582, upper=2.892))
   
   # without conf_int
   fit2 <- icen_sccs(
@@ -31,8 +31,8 @@ test_that("constant basehaz", {
     conf_int = FALSE
   )
   
-  expect_equal(round(fit2$RR, 3), 2.139)
-  expect_equal(fit2$CI_RR, NULL)
+  expect_equal(round(fit2$IRR, 3), 2.139)
+  expect_equal(fit2$CI_IRR, NULL)
   expect_equal(fit2$hessian, NULL)
   
   # summary() snapshots
@@ -91,9 +91,9 @@ test_that("with piece-wise constant basehaz", {
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 2.282)
-  expect_equal(round(fit2$RR, 3), 2.139)
-  expect_equal(round(fit3$RR, 3), 2.282)
+  expect_equal(round(fit1$IRR, 3), 2.282)
+  expect_equal(round(fit2$IRR, 3), 2.139)
+  expect_equal(round(fit3$IRR, 3), 2.282)
   
   expect_true(length(fit1$lambda)==20)
   expect_true(length(fit2$lambda)==10)
@@ -161,9 +161,9 @@ test_that("with smooth basehaz", {
     conf_int = FALSE
   )
   
-  expect_equal(round(fit1$RR, 3), 2.207)
-  expect_equal(round(fit2$RR, 3), 2.231)
-  expect_equal(round(fit3$RR, 3), 2.212)
+  expect_equal(round(fit1$IRR, 3), 2.207)
+  expect_equal(round(fit2$IRR, 3), 2.231)
+  expect_equal(round(fit3$IRR, 3), 2.212)
   
   expect_true(length(fit1$gamma)==8)
   expect_true(length(fit2$gamma)==12)
@@ -195,7 +195,7 @@ test_that("with smooth basehaz", {
 test_that("using different start times per individual", {
   
   set.seed(1234455)
-  ldata2 <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+  ldata2 <- sim_example_data(n=20000, irr=2.5, risk_period=40)
   
   # a single start time > 0
   fit1 <- icen_sccs(
@@ -217,15 +217,17 @@ test_that("using different start times per individual", {
   d_start <- data.frame(.id=unique(ldata2$full$.id),
                         .time=runif(n=length(unique(ldata2$full$.id)), 0, 4))
   
-  fit2 <- icen_sccs(
-    exposures = ldata2$exposures,
-    events = ldata2$events_cens,
-    id = ".id",
-    time = ".time",
-    risk_period = 40,
-    obs_start = d_start,
-    obs_end = 1000,
-    basehaz = "constant"
+  fit2 <- suppressWarnings(
+    icen_sccs(
+      exposures = ldata2$exposures,
+      events = ldata2$events_cens,
+      id = ".id",
+      time = ".time",
+      risk_period = 40,
+      obs_start = d_start,
+      obs_end = 1000,
+      basehaz = "constant"
+    )
   )
   fit2$d_periods[, sum := d00 + d01 + d10 + d11]
   
@@ -241,15 +243,17 @@ test_that("using different end times per individual", {
     .time = runif(n=length(unique(ldata$full$.id)), 990, 1000)
   )
   
-  fit2 <- icen_sccs(
-    exposures = ldata$exposures,
-    events = ldata$events_cens,
-    id = ".id",
-    time = ".time",
-    risk_period = 40,
-    obs_start = 0,
-    obs_end = d_stop,
-    basehaz = "constant"
+  fit2 <- suppressWarnings(
+    icen_sccs(
+      exposures = ldata$exposures,
+      events = ldata$events_cens,
+      id = ".id",
+      time = ".time",
+      risk_period = 40,
+      obs_start = 0,
+      obs_end = d_stop,
+      basehaz = "constant"
+    )
   )
   fit2$d_periods[, sum := d00 + d01 + d10 + d11]
   
@@ -269,15 +273,17 @@ test_that("using different start and end times per individual", {
     .time = runif(n=length(unique(ldata$full$.id)), 990, 1000)
   )
   
-  fit2 <- icen_sccs(
-    exposures = ldata$exposures,
-    events = ldata$events_cens,
-    id = ".id",
-    time = ".time",
-    risk_period = 40,
-    obs_start = d_start,
-    obs_end = d_stop,
-    basehaz = "constant"
+  fit2 <- suppressWarnings(
+    icen_sccs(
+      exposures = ldata$exposures,
+      events = ldata$events_cens,
+      id = ".id",
+      time = ".time",
+      risk_period = 40,
+      obs_start = d_start,
+      obs_end = d_stop,
+      basehaz = "constant"
+    )
   )
   fit2$d_periods[, sum := d00 + d01 + d10 + d11]
   
@@ -297,7 +303,7 @@ test_that("some S3 methods checks", {
     knots = c(100, 110, 300, 800, 900)
   )
   
-  expect_equal(stats::logLik(fit1), fit1$logLik)
+  expect_equal(as.vector(stats::logLik(fit1)), fit1$logLik)
   expect_equal(stats::vcov(fit1), fit1$vcov, ignore_attr="dimnames")
   
   ci <- as.vector(suppressWarnings(stats::confint(fit1, parm="Exposure")))

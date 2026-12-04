@@ -13,7 +13,7 @@ library(splines)
 source("./Paper/Simulation/sim_helpers.r")
 
 ## main simulation function
-run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
+run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
                            risk_period, cens_width, cens_scenario, conf_int,
                            n_cores, seed) {
   
@@ -33,7 +33,7 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
   sim <- new_sim()
   
   sim %<>% set_levels(
-    rr = rr,
+    irr = irr,
     n = n_sim,
     risk_period = risk_period,
     cens_width = cens_width,
@@ -45,7 +45,7 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
   
   sim %<>% set_script(function() {
     batch({
-      ldata <- sim_example_data(n=L$n, rr=L$rr, basehaz=L$basehaz,
+      ldata <- sim_example_data(n=L$n, irr=L$irr, basehaz=L$basehaz,
                                 risk_period=L$risk_period,
                                 cens_width=L$cens_width, max_t=1080)
       
@@ -90,7 +90,8 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
         events = ldata$events_cens,
         id = ".id",
         risk_period = L$risk_period,
-        max_t = 1080,
+        obs_start = 0,
+        obs_end = 1080,
         time = ".time",
         basehaz = "constant",
         conf_int = L$conf_int
@@ -101,7 +102,8 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
         events = ldata$events_cens,
         id = ".id",
         risk_period = L$risk_period,
-        max_t = 1080,
+        obs_start = 0,
+        obs_end = 1080,
         time = ".time",
         basehaz = "piecewise",
         cuts = c(seq(0, 1000, 100), 1080),
@@ -113,7 +115,8 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
         events = ldata$events_cens,
         id = ".id",
         risk_period = L$risk_period,
-        max_t = 1080,
+        obs_start = 0,
+        obs_end = 1080,
         time = ".time",
         basehaz = "smooth",
         knots = seq(100, 1000, 100),
@@ -131,20 +134,17 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
     } else if (L$method=="SCCS (random)") {
       d_full <- impute_icens(ldata=ldata, risk_period=L$risk_period,
                              type="random", max_t=1080)
-      out <- estimate_sccs(data=d_full, spline=TRUE,
-                           cuts=cuts_regular,
+      out <- estimate_sccs(data=d_full, spline=TRUE, cuts=cuts_regular,
                            df=10, conf_int=L$conf_int)
     } else if (L$method=="SCCS (left)") {
       d_full <- impute_icens(ldata=ldata, risk_period=L$risk_period,
                              type="start", max_t=1080)
-      out <- estimate_sccs(data=d_full, spline=TRUE,
-                           cuts=cuts_regular,
+      out <- estimate_sccs(data=d_full, spline=TRUE, cuts=cuts_regular,
                            df=10, conf_int=L$conf_int)
     } else if (L$method=="SCCS (right)") {
       d_full <- impute_icens(ldata=ldata, risk_period=L$risk_period,
                              type="stop", max_t=1080)
-      out <- estimate_sccs(data=d_full, spline=TRUE,
-                           cuts=cuts_regular,
+      out <- estimate_sccs(data=d_full, spline=TRUE, cuts=cuts_regular,
                            df=10, conf_int=L$conf_int)
     }
     
@@ -164,7 +164,7 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
     num_sim = n_repeats,
     packages = c("data.table", "simDAG", "splines2", "icenSCCS", "MatchTime",
                  "splines", "survival"),
-    batch_levels = c("n", "rr", "basehaz", "cens_width", "risk_period",
+    batch_levels = c("n", "irr", "basehaz", "cens_width", "risk_period",
                      "cens_scenario"),
     parallel = n_cores > 1,
     n_cores = n_cores,
@@ -180,7 +180,7 @@ run_simulation <- function(n_sim, n_repeats, rr, methods, basehaz,
 sim1 <- run_simulation(
   n_sim = 50000,
   n_repeats = 1000,
-  rr = 2.5,
+  irr = 2.5,
   methods = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
               "SCCS (midpoint)", "SCCS (random)", "SCCS (right)"),
   basehaz = c("constant", "piecewise", "smooth"),
@@ -197,7 +197,7 @@ saveRDS(sim1$results, "./Paper/Simulation/Data/sim1.Rds")
 sim2 <- run_simulation(
   n_sim = 50000,
   n_repeats = 1000,
-  rr = 2.5,
+  irr = 2.5,
   methods = c("icSCCS_ms", "SCCS (exact)", "SCCS (midpoint)", "SCCS (random)",
               "SCCS (right)"),
   basehaz = "smooth",
@@ -209,6 +209,3 @@ sim2 <- run_simulation(
   seed = 2345
 )
 saveRDS(sim2$results, "./Paper/Simulation/Data/sim2.Rds")
-
-
-

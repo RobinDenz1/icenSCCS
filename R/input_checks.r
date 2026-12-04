@@ -105,7 +105,7 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period,
     stopifnotm(id %in% colnames(obs_end),
                "'id' must be the name of a column in 'obs_end'.")
     stopifnotm(time %in% colnames(obs_end),
-               "'time' must be the name of a column in 'obs_start'.")
+               "'time' must be the name of a column in 'obs_end'.")
     stopifnotm(all(exposures[[id]] %in% obs_end[[id]]),
                "If 'obs_end' is supplied as a data.frame, it should",
                "include an entry for every 'id' in 'exposures'.")
@@ -127,13 +127,13 @@ check_inputs_icen_sccs <- function(exposures, events, id, risk_period,
 }
 
 ## input checks for the sim_example_data() function
-check_inputs_sim_example_data <- function(n, rr, basehaz, cens_width, max_t,
+check_inputs_sim_example_data <- function(n, irr, basehaz, cens_width, max_t,
                                           risk_period) {
   
   stopifnotm(length(n)==1 && is.numeric(n) && n > 0,
              "'n' must be a single positive number.")
-  stopifnotm(length(rr)==1 && is.numeric(rr) && rr > 0,
-             "'rr' must be a single positive number.")
+  stopifnotm(length(irr)==1 && is.numeric(irr) && irr > 0,
+             "'irr' must be a single positive number.")
   stopifnotm(length(cens_width)==1 && is.numeric(cens_width) && cens_width > 0,
              "'cens_width' must be a single positive number.")
   stopifnotm(length(max_t)==1 && is.numeric(max_t) && max_t > 0,

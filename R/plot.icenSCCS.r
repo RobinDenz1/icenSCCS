@@ -2,6 +2,7 @@
 ## S3 plot method for icenSCCS objects
 #' @importFrom data.table data.table
 #' @importFrom data.table :=
+#' @importFrom rlang .data
 #' @importFrom ggplot2 ggplot
 #' @importFrom ggplot2 aes
 #' @importFrom ggplot2 geom_hline
@@ -25,9 +26,11 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
   if (x$inputs$basehaz=="piecewise") {
     
     # create plotdata and normalize estimates
+    scale <- stats::median(x$lambda)
+    
     plotdata <- data.table(time=x$inputs$cuts,
                            y=c(x$lambda, x$lambda[length(x$lambda)]))
-    plotdata[, y := y / stats::median(y)]
+    plotdata[, y := y / scale]
     
     # plot it
     p1 <- ggplot(plotdata, aes(x=time, y=y)) +
@@ -42,7 +45,7 @@ plot.icenSCCS <- function(x, time_grid=NULL, ...) {
     
     if (is.null(time_grid)) {
       time_grid <- c(x$inputs$min_t,
-                     sort(unique(x$inputs$exposures$.time)),
+                     sort(unique(x$inputs$exposures[[x$inputs$time]])),
                      x$inputs$max_t)
     }
     

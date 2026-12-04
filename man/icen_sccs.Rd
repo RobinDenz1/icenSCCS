@@ -8,8 +8,9 @@ Self-Controlled Case Series with Interval-Censored Events
 This function can be used to apply the self-controlled case series (SCCS) method, originally proposed by Farrington (1995) with interval-censored events and exact exposure times. Interval-censored event means, that the exact timing of the events of interest is not known. Instead, only intervals during which the event has occured are measured. See details.
 }
 \usage{
-icen_sccs(exposures, events, id, risk_period, max_t,
-          time="time", start="start", stop="stop",
+icen_sccs(exposures, events, id, risk_period,
+          obs_start=0, obs_end, time="time",
+          start="start", stop="stop",
           conf_int=TRUE, conf_level=0.95,
           basehaz="constant", cuts=NULL, knots=NULL,
           degree=3, optim_method="BFGS", ...)
@@ -27,8 +28,11 @@ A single character string, specifying the unique person identifier in \code{expo
   \item{risk_period}{
 A single positive number, specifying the length of the risk period associated with the exposure.
   }
-  \item{max_t}{
-A single positive number, specifying the end of the observation time for all individuals.
+  \item{obs_start}{
+Either a single number specifying the start of the observation period (usually 0), or a \code{data.frame} like object structured similarly as the \code{exposures} and \code{events} arguments. Again, it should have two columns: \code{id} (the unique person identifier) and \code{time} (the start of the observation time for the individual). Contrary to exposures and events it needs to have exactly one entry for each \code{id} in \code{exposures}, otherwise an error will be produced.
+  }
+  \item{obs_end}{
+Same as \code{obs_start}, but for the end of the observation period.
   }
   \item{time}{
 A single character string, specifying the name of the exposure time column in \code{exposures}.
@@ -121,7 +125,7 @@ library(icenSCCS)
 
 # simulate some example data
 set.seed(1234)
-ldata <- sim_example_data(n=20000, rr=2.5, risk_period=40)
+ldata <- sim_example_data(n=20000, irr=2.5, risk_period=40)
 
 # SCCS with assumed constant baseline hazard
 fit1 <- icen_sccs(
@@ -130,7 +134,7 @@ fit1 <- icen_sccs(
   id = ".id",
   time = ".time",
   risk_period = 40,
-  max_t = 1000,
+  obs_end = 1000,
   basehaz = "constant"
 )
 summary(fit1)
@@ -143,7 +147,7 @@ fit2 <- icen_sccs(
   id = ".id",
   time = ".time",
   risk_period = 40,
-  max_t = 1000,
+  obs_end = 1000,
   basehaz = "piecewise",
   cuts = seq(0, 1000, 50)
 )
@@ -157,7 +161,7 @@ fit3 <- icen_sccs(
   id = ".id",
   time = ".time",
   risk_period = 40,
-  max_t = 1000,
+  obs_end = 1000,
   basehaz = "smooth",
   knots = seq(50, 950, 100),
   degree = 3

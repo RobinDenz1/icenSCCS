@@ -15,7 +15,7 @@ prepare_times <- function(ltimes, obs_start, obs_end) {
   ltimes$d_exposures <- merge.data.table(
     ltimes$d_exposures,
     ltimes$d_events[, c(".id", ".id_event")],
-    by=".id",
+    by = ".id",
     allow.cartesian = TRUE,
     all.x = FALSE,
     all.y = FALSE
@@ -61,7 +61,7 @@ prepare_times <- function(ltimes, obs_start, obs_end) {
 get_full_start_stop <- function(d_exposures, d_events, tau, obs_start,
                                 obs_end, cuts=NULL) {
   
-  .start <- .stop <- .time <- A <- Y <- k <- .id <- dur <- NULL
+  .start <- .stop <- .time <- A <- Y <- k <- .id <- dur <- .observed <- NULL
   
   # create exposure periods
   d_exposures[, .start := .time]
@@ -113,25 +113,21 @@ get_full_start_stop <- function(d_exposures, d_events, tau, obs_start,
   if (is.data.frame(obs_start) || is.data.frame(obs_end)) {
     dlist[[length(dlist) + 1]] <- obs
     first_time <- last_time <- NULL
+    defaults <- list(A=0, Y=0, .observed=FALSE)
   } else {
     first_time <- obs_start
     last_time <- obs_end
+    defaults <- list(A=0, Y=0)
   }
   
   # create needed start-stop data format
   d_cens <- merge_start_stop(dlist=dlist, by=".id", first_time=first_time,
-                             last_time=last_time, defaults=list(A=0, Y=0),
+                             last_time=last_time, defaults=defaults,
                              start=".start", stop=".stop", all.x=TRUE,
                              all.y=TRUE)
   
   # handle unobserved time frames
   if (".observed" %in% colnames(d_cens)) {
-    
-    if (nrow(d_cens[A==TRUE & .observed==FALSE]) > 0) {
-      warning("Some risk durations after exposure are cut-off by",
-              " individual observation start or end times.", call.=FALSE)
-    }
-    
     d_cens <- subset(d_cens, .observed==TRUE)
     d_cens[, .observed := NULL]
   }

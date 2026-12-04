@@ -1,7 +1,10 @@
 
 # Package
 
-- rename RR to IRR everywhere
+- check what happens with individuals with:
+	- exposed but no event
+	- event but not exposed
+	- no event and not exposed
 
 # Paper Structure
 

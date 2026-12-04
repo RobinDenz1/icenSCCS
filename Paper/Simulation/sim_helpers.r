@@ -30,6 +30,7 @@ estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df, conf_int=FALSE) {
     setkey(d_cuts, .id, start)
     
     d_sccs <- merge_start_stop(d_sccs, d_cuts, by=".id")
+    d_sccs <- subset(d_sccs, !is.na(A))
   }
   
   # re-add outcome indicator

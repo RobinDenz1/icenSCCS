@@ -43,27 +43,27 @@ fit_ic_sccs_const <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
     beta_lower <- beta_hat + stats::qnorm((1 - conf_level) / 2) * se_beta
     beta_upper <- beta_hat + stats::qnorm(1 - (1 - conf_level) / 2) * se_beta
     
-    # confidence interval on RR scale
-    RR_lower <- exp(beta_lower)
-    RR_upper <- exp(beta_upper)
+    # confidence interval on IRR scale
+    IRR_lower <- exp(beta_lower)
+    IRR_upper <- exp(beta_upper)
   } else {
     se_beta <- z_beta <- p_value <- beta_lower <- beta_upper <-
-      RR_lower <- RR_upper <- NULL
+      IRR_lower <- IRR_upper <- NULL
   }
   
   # put together output
   out <- list(
     beta = beta_hat,
-    RR = exp(beta_hat),
+    IRR = exp(beta_hat),
     SE = se_beta,
     CI_beta = c(lower=beta_lower, upper=beta_upper),
-    CI_RR = c(lower=RR_lower, upper=RR_upper),
+    CI_IRR = c(lower=IRR_lower, upper=IRR_upper),
     z = z_beta,
     p_value = p_value,
     lambda = NULL,
     gamma = NULL,
     hessian = fit$hessian,
-    vcov = 1 / fit$hessian,
+    vcov = if (conf_int) 1 / fit$hessian else NULL,
     logLik = -fit$value,
     convergence = fit$convergence,
     message = fit$message
@@ -140,13 +140,13 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
     beta_lower <- beta_hat + stats::qnorm((1 - conf_level) / 2) * se_beta
     beta_upper <- beta_hat + stats::qnorm(1 - (1 - conf_level) / 2) * se_beta
     
-    # confidence interval on RR scale
-    RR_lower <- exp(beta_lower)
-    RR_upper <- exp(beta_upper)
+    # confidence interval on IRR scale
+    IRR_lower <- exp(beta_lower)
+    IRR_upper <- exp(beta_upper)
     
   } else {
     vcov <- se_beta <- z_beta <- p_value <- beta_lower <- beta_upper <-
-      RR_lower <- RR_upper <- NULL
+      IRR_lower <- IRR_upper <- NULL
   }
   
   if (kind=="piecewise") {
@@ -160,10 +160,10 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
   # put together output
   out <- list(
     beta = beta_hat,
-    RR = exp(beta_hat),
+    IRR = exp(beta_hat),
     SE = se_beta,
     CI_beta = c(lower=beta_lower, upper=beta_upper),
-    CI_RR = c(lower=RR_lower, upper=RR_upper),
+    CI_IRR = c(lower=IRR_lower, upper=IRR_upper),
     z = z_beta,
     p_value = p_value,
     lambda = lambda,

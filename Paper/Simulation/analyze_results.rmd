@@ -17,7 +17,7 @@ library(grDevices)
 prepare_sim_results <- function(d_sim) {
   
   d_sim <- within(d_sim, {
-    log_bias <- beta - log(rr);
+    log_bias <- beta - log(irr);
     
     basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
     basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Hazard";
@@ -52,7 +52,7 @@ prepare_sim_results <- function(d_sim) {
 
 ## create a table of performance measures with Monte Carlo SEs by scenario
 ## expects columns: beta, se, ci_lower, ci_upper,
-## rr (+ the varied design columns)
+## irr (+ the varied design columns)
 get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
   
   d <- copy(as.data.table(d_sim))
@@ -65,7 +65,7 @@ get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
   }
   
   # identify variables that were varied
-  all_vars <- intersect(c("n", "rr", "risk_period", "cens_width",
+  all_vars <- intersect(c("n", "irr", "risk_period", "cens_width",
                           "cens_scenario", "method", "basehaz", "conf_int"),
                         names(d))
   varies <- vapply(all_vars, function(v) uniqueN(d[[v]]) > 1, logical(1))
@@ -82,7 +82,7 @@ get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
   # performance measures with MCSEs (formulas as in Morris et al., 2019)
   stats <- d[, {
     ok <- is.finite(beta)
-    err <- (beta - log(rr))[ok]
+    err <- (beta - log(irr))[ok]
     n_ok <- length(err)
     
     se_ok <- ok & is.finite(se)
@@ -95,8 +95,8 @@ get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
     mod_se <- sqrt(mean(se[se_ok]^2))
     
     # coverage of the CI on the beta scale
-    cover <- mean(ci_lower[ci_ok] <= log(rr)[ci_ok] &
-                    log(rr)[ci_ok] <= ci_upper[ci_ok])
+    cover <- mean(ci_lower[ci_ok] <= log(irr)[ci_ok] &
+                    log(irr)[ci_ok] <= ci_upper[ci_ok])
     
     list(
       bias = mean(err),

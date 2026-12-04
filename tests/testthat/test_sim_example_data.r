@@ -3,11 +3,11 @@ test_that("general test cases", {
   
   set.seed(123444)
   
-  ldata1 <- sim_example_data(n=100, rr=3, risk_period=20, basehaz="constant",
+  ldata1 <- sim_example_data(n=100, irr=3, risk_period=20, basehaz="constant",
                              cens_width=100, max_t=1000)
-  ldata2 <- sim_example_data(n=100, rr=3, risk_period=20, basehaz="piecewise",
+  ldata2 <- sim_example_data(n=100, irr=3, risk_period=20, basehaz="piecewise",
                              cens_width=100, max_t=1000)
-  ldata3 <- sim_example_data(n=100, rr=3, risk_period=20, basehaz="smooth",
+  ldata3 <- sim_example_data(n=100, irr=3, risk_period=20, basehaz="smooth",
                              cens_width=100, max_t=1000)
   
   # correct amount of objects returned

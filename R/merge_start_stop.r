@@ -70,6 +70,7 @@ merge_start_stop <- function(x, y, ..., dlist, by, start="start",
 
     # check if all values in a dataset are unique
     if (uniqueN(dlist[[i]]) != nrow(dlist[[i]])) {
+      print(dlist[[i]])
       stop("Duplicate rows found in dataset ", i, ". Remove duplicates",
            " and re-run the function.", call.=FALSE)
     }

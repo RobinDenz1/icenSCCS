@@ -7,12 +7,13 @@
 #' @importFrom simDAG node_td
 #' @importFrom simDAG sim_discrete_event
 #' @export
-sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
-                             cens_width=100, max_t=1000) {
+sim_example_data <- function(n, irr, risk_period=40, basehaz="constant",
+                             cens_width=100, max_t=1000,
+                             keep_overlap_events=FALSE) {
   
   any_Y <- Y <- .id <- NULL
   
-  check_inputs_sim_example_data(n=n, rr=rr, basehaz=basehaz,
+  check_inputs_sim_example_data(n=n, irr=irr, basehaz=basehaz,
                                 cens_width=cens_width, max_t=max_t,
                                 risk_period=risk_period)
   
@@ -35,7 +36,7 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
             event_duration=risk_period) +
     node_td("Y", type="next_time", model="cox", surv_dist=basehaz_Y,
             basehaz_grid=seq(0.5, max_t + 1000, 0.5),
-            formula= ~ U*log(3) + A*eval(log(rr)),
+            formula= ~ U*log(3) + A*eval(log(irr)),
             event_duration=1, immunity_duration=1, extrapolate=TRUE)
   
   # raw data with exact events
@@ -68,7 +69,8 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
   d_events_cens <- apply_interval_censoring(
     d_events = copy(d_events),
     cens_width = cens_width,
-    max_t = max_t
+    max_t = max_t,
+    keep_overlap_events = keep_overlap_events
   )
   
   # put all datasets together
@@ -87,15 +89,21 @@ sim_example_data <- function(n, rr, risk_period=40, basehaz="constant",
 #       observations every "cens_width" days, so that everyones events
 #       are interval-censored on the same grid
 #' @importFrom data.table :=
-apply_interval_censoring <- function(d_events, cens_width, max_t) {
+apply_interval_censoring <- function(d_events, cens_width, max_t,
+                                     keep_overlap_events=FALSE,
+                                     offset=0) {
   
   start <- stop <- .time <- NULL
   
-  d_events[, stop  := ceiling(.time / cens_width) * cens_width]
+  d_events[, stop  := offset + ceiling((.time - offset) / cens_width) * 
+             cens_width]
   d_events[, start := stop - cens_width]
   d_events[, stop  := pmin(stop, max_t)]
   d_events[, .time := NULL]
-  d_events <- unique(d_events)
+  
+  if (!keep_overlap_events) {
+    d_events <- unique(d_events)
+  }
   
   return(d_events)
 }
