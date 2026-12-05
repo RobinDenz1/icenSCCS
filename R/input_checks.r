@@ -139,7 +139,8 @@ check_inputs_sim_example_data <- function(n, irr, basehaz, cens_width, max_t,
   stopifnotm(length(max_t)==1 && is.numeric(max_t) && max_t > 0,
              "'max_t' must be a single positive number.")
   stopifnotm(length(risk_period)==1 && is.numeric(risk_period) && 
-               risk_period > 0, "'max_t' must be a single positive number.")
+               risk_period > 0,
+             "'risk_period' must be a single positive number.")
   stopifnotm(length(basehaz)==1 && is.character(basehaz) &&
                basehaz %in% c("constant", "piecewise", "smooth"),
              "'basehaz' must be either 'constant', 'piecewise' or 'smooth'.")

@@ -138,8 +138,8 @@ get_full_start_stop <- function(d_exposures, d_events, tau, obs_start,
   return(d_cens)
 }
 
-## calculates the required integrals d_{ayik} per person used
-## for estimation with piece-wise constant baseline hazard or
+## calculates the required integrals per person used for
+## estimation with piece-wise constant baseline hazard or
 ## constant baseline hazard
 #' @importFrom data.table :=
 #' @importFrom data.table dcast
@@ -177,7 +177,7 @@ get_mspline_data <- function(data, knots, degree, boundary_knots) {
   . <- .SD <- .id <- A <- Y <- strata <- k <- basis <- NULL
   
   # calculate the integrated M-spline basis at every
-  # start and stop time appearing in the data.
+  # start and stop time appearing in the data
   I_start <- iSpline(
     x = data$.start,
     knots = knots,
@@ -194,8 +194,8 @@ get_mspline_data <- function(data, knots, degree, boundary_knots) {
     intercept = TRUE
   )
   
-  # each column corresponds to one M-spline basis function.
-  # integral of M_j(t) over (start, stop].
+  # each column corresponds to one M-spline basis function
+  # integral of M_j(t) over (start, stop]
   spline_durations <- I_stop - I_start
   K <- ncol(spline_durations)
   

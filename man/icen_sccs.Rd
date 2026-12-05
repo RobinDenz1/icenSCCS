@@ -93,10 +93,10 @@ Returns a \code{icenSCCS} object, containing the following objects:
   \item{\code{d_periods}: A \code{data.table} containing the supplied data in a period form used for optimizing the likelihood.}
   \item{\code{inputs}: A \code{list} containing the arguments supplied by the user.}
   \item{\code{beta}: The estimated beta coefficient for the exposure effect.}
-  \item{\code{RR}: Equivalent to \code{exp(beta)}.}
+  \item{\code{IRR}: Equivalent to \code{exp(beta)}.}
   \item{\code{SE}: Standard error for the estimated \code{beta}.}
   \item{\code{CI_beta}: Confidence interval for \code{beta}.}
-  \item{\code{CI_RR}: Confidence interval for \code{RR}.}
+  \item{\code{CI_IRR}: Confidence interval for \code{IRR}.}
   \item{\code{z}: Z-value used for calculation of the p-value.}
   \item{\code{p_value}: P-value for a test whether \code{beta = 0}.}
   \item{\code{lambda}: If \code{basehaz="piecewise"}, the estimated \eqn{\lambda} values.}

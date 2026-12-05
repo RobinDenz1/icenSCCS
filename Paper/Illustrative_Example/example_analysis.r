@@ -87,7 +87,7 @@ sccs <- estimate_sccs(d_sccs, spline=FALSE, cuts=c(seq(366, 700, 30), 730),
                       df=10, conf_int=TRUE)
 
 ## run analysis for all censoring widths and offsets
-widths <- seq(2, 100)
+widths <- seq(1, 150, 1)
 out <- list()
 for (i in seq_len(length(widths))) {
   

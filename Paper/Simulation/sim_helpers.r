@@ -33,22 +33,24 @@ estimate_sccs <- function(data, spline=FALSE, cuts=NULL, df, conf_int=FALSE) {
     d_sccs <- subset(d_sccs, !is.na(A))
   }
   
-  # re-add outcome indicator
-  d_sccs[, outcome := FALSE]
-  d_sccs[d_events,
-         on = ".id",
-         outcome := outcome | (start < .time & .time <= stop)]
+  # repeat events over people
+  d_events[, .ev := seq_len(.N), by = .id]
+  
+  d_sccs <- merge(d_sccs, d_events[, .(.id, .time, .ev)],
+                  by = ".id", allow.cartesian = TRUE)
+  d_sccs[, outcome  := start < .time & .time <= stop]
+  d_sccs[, stratum  := paste(.id, .ev, sep = "_")]
   
   # add interval length
   d_sccs[, interval := (stop - start)]
   
   # fit conditional Poisson model
   if (!spline) {
-    sccs_mod <- survival::clogit(outcome ~ A + strata(.id) +
+    sccs_mod <- survival::clogit(outcome ~ A + strata(stratum) +
                                    offset(log(interval)), data=d_sccs)
   } else {
     d_sccs[, time_point := (start + stop) / 2]
-    sccs_mod <- survival::clogit(outcome ~ A + strata(.id) +
+    sccs_mod <- survival::clogit(outcome ~ A + strata(stratum) +
                                    offset(log(interval)) + ns(time_point, df=df),
                                  data=d_sccs)
   }
