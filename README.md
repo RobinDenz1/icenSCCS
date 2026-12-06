@@ -12,7 +12,7 @@ public.](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostat
 coverage](https://codecov.io/gh/RobinDenz1/icenSCCS/graph/badge.svg)](https://app.codecov.io/gh/RobinDenz1/icenSCCS)
 <!-- badges: end -->
 
-# icenSCCS
+# icenSCCS <img src="man/figures/logo.png" height="240" align="right" />
 
 Author: Robin Denz
 
@@ -113,10 +113,9 @@ fit <- icen_sccs(
 
 summary(fit)
 #> 
-#> ==============================================
+#> ──────────────────────────────────────────────────────────────
 #> Interval-censored Self-Controlled Case Series
-#> ==============================================
-#> 
+#> ──────────────────────────────────────────────────────────────
 #> Study information:
 #>   Individuals:           779
 #>   Exposure instances:    1785
@@ -133,6 +132,7 @@ summary(fit)
 #>   Method:                BFGS
 #>   Status:                converged
 #>   Log-likelihood:        -1901.642
+#> ──────────────────────────────────────────────────────────────
 ```
 
 The true effect is 2.5 (see `?sim_example_data`), so the estimate is

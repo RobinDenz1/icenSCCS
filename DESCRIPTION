@@ -19,6 +19,7 @@ Imports:
 	rlang
 Suggests:
     cowplot,
+	SCCS,
 	knitr,
     rmarkdown,
     testthat (>= 3.0.0),

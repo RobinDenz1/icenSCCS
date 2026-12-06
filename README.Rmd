@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 [![Codecov test coverage](https://codecov.io/gh/RobinDenz1/icenSCCS/graph/badge.svg)](https://app.codecov.io/gh/RobinDenz1/icenSCCS)
 <!-- badges: end -->
 
-# icenSCCS
+# icenSCCS <img src="man/figures/logo.png" height="240" align="right" />
 
 Author: Robin Denz
 

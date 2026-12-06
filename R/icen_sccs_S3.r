@@ -18,12 +18,14 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   n_exposure_instances <- nrow(exposures)
   n_event_intervals <- nrow(events)
   
-  cat("\n")
-  cat("==============================================\n")
-  cat("Interval-censored Self-Controlled Case Series\n")
-  cat("==============================================\n\n")
+  line <- strrep("\u2500", 62)
   
-  cat("Study information:\n")
+  cat("\n")
+  cat(line, sep = "")
+  cat("\nInterval-censored Self-Controlled Case Series\n")
+  cat(line, sep = "")
+  
+  cat("\nStudy information:\n")
   cat(sprintf("  Individuals:           %d\n", n))
   cat(sprintf("  Exposure instances:    %d\n", n_exposure_instances))
   cat(sprintf("  Event intervals:       %d\n", n_event_intervals))
@@ -118,6 +120,8 @@ summary.icenSCCS <- function(object, digits=3, ...) {
   }
   
   cat(sprintf("  Log-likelihood:        %.*f\n", digits, object$logLik))
+  
+  cat(line, sep = "")
   cat("\n")
   
   invisible(results)

@@ -5,6 +5,7 @@ output:
     toc: true
     toc_depth: 4
 author: "Robin Denz"
+bibliography: ./references.bib
 vignette: >
   %\VignetteIndexEntry{Self-Controlled Case Series with Interval-Censored Events in R}
   %\VignetteEngine{knitr::rmarkdown}
@@ -15,13 +16,19 @@ vignette: >
 knitr::opts_chunk$set(
   collapse=TRUE,
   comment="#>",
-  fig.align="center"
+  fig.align="center",
+  fig.width=6,
+  fig.height=5
 )
 ```
 
 # Introduction
 
-In this small vignette, we introduce the `icenSCCS` package, which can be used to apply the self-controlled case series (SCCS) design, originally introduced by Farrington (1995) and extended to interval-censored data by Denz et al. (20XX).
+In this small vignette, we introduce the `icenSCCS` package, which can be used to apply the self-controlled case series (SCCS) design, originally introduced by @Farrington1995 and extended to interval-censored data by Denz et al. (20XX). In the SCCS design, individuals are used as their own controls over time. More precisely, the time in a risk period after some exposure is compared to the remaining time within each individual. This has the nice effect that all confounders that do not vary over time are automatically adjusted for, even if they are unmeasured or even unknown. More details on the method are given in @Farrington2018.
+
+The usual SCCS methods assume that the exact time of the events is known. This is not always the case. In health claims data, for example, we often only know that an event happened during a specific quarter. In this case, we know that the event happened during a specific *interval*, defined by a start and stop date. This is called interval-censoring [@Sun2006]. This package uses an adapted likelihood to support such interval-censored events in the SCCS design.
+
+# Installation
 
 The package is currently not available on CRAN, but may be installed using the `remotes` package:
 
@@ -36,10 +43,242 @@ library(icenSCCS)
 library(data.table)
 library(ggplot2)
 library(splines2)
+library(SCCS)
 ```
 
+# The Method
 
+The standard SCCS is based on a conditional likelihood of event time intensities, the extension to interval-censored events is fairly straightforward conceptually. In a standard SCCS, under a constant baseline hazard (e.g. an event intensity that does not vary over time), the contribution to the likelihood for a single individual $i$ with $K_i$ observed events is given as [@Whitaker2006]:
+
+$$
+L_i(\beta) = \displaystyle \prod_{j = 1}^{K_i} \frac{\displaystyle \lambda_i(T_{ij})}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.
+$$
+
+where $\beta$ is the exposure effect of interest on the log-scale, $\lambda_i(t)$ is the event intensity, $T_{ij}$ is the exact event time for event $j$ and $\mathcal{T}_i$ is the maximum observation time of the individual. If the event is interval-censored instead, $T_{ij}$ is not observed directly. Instead we only observe intervals:
+
+$$
+C_{ij} = (G_{ij}, H_{ij}], \quad j = 1, ..., K_i.
+$$
+
+The individual likelihood contribution can then be defined as:
+
+$$
+L_i(\beta) = \displaystyle \prod_{j = 1}^{K_i} \frac{\displaystyle \int_{G_{ij}}^{H_{ij}} \lambda_i(t) dt}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.
+$$
+
+Under the assumption that events are generated to a non-homogeneous Poisson process with intensity:
+
+$$
+\lambda_i(t) = \delta_i \, \lambda_0(t) \, \exp\{\beta A_i(t)\},
+$$
+
+where $\delta_i$ captures all individual-level effects that do not vary over time, $\lambda_0(t)$ is a common baseline hazard and $A_i(t)$ is a risk period indicator, the required integrals can be calculated directly from the data. Numerical optimization techniqes may then be used to maximize the resulting full likelihood [@Nocedal2006]. The package uses `optim()` internally. Specific likelihood equations and how time-varying baseline hazards are handled is explained in detail in the associated paper (Denz 20XX).
+
+# Illustrative Examples
+
+## Simulated data
+
+To illustrate the usage of the function, we can use the `sim_example_data()` function to obtain some simulated example data:
+
+```{r}
+set.seed(2134)
+ldata <- sim_example_data(n=10000, irr=2.4, risk_period=30, max_t=1080)
+```
+
+This function uses the `simDAG` R package [@Denz2026] to simulate data according to a suitable event process that fulfills all required assumptions. It includes a time-invariant confounder $U$, which has a causal effect on both the event intensity and the exposure, a recurrent event outcome and potentially multiple exposure episodes. Using the specification above, we simulate data for 10000 individuals over 1080 time units with a true risk period length after exposure of 30 time units. During the risk period, the intensity of the event is multiplied by the factor 2.4.
+
+We can inspect the full simulated data using:
+
+```{r}
+head(ldata$full)
+```
+
+This data is in the start-stop format, showing that individual with `.id = 74` has experienced a single exposure episode (at $t \approx 1065.39$) and a single event (at $t \approx 420.18$). If we had access to this data, there would be no need to use the `icenSCCS` package. We could simply apply the standard SCCS, because exact event times are known. The `sim_example_data()` function, however, also introduces artifical interval-censoring. The interval-censored version of the events can be accessed using:
+
+```{r}
+head(ldata$events_cens)
+```
+
+Here we can see that for `.id = 74`, it is only known that the event happened somwhere in the interval $(400, 500]$. Along with the exact exposure times included in `ldata$exposures`, we can easily use the main function of the package `icen_sccs()` as follows:
+
+```{r}
+fit <- icen_sccs(
+  exposures = ldata$exposures,
+  events = ldata$events_cens,
+  id = ".id",
+  time = ".time",
+  risk_period = 30,
+  obs_start = 0,
+  obs_end = 1080,
+  basehaz = "constant"
+)
+```
+
+Here, apart from supplying the exact exposure times and interval-censored events, we also need to tell the function what the `id` is called which identifies individuals, what the column including the `time`s is called and how long the `risk_period` should be. Since we used 30 in the `sim_example_data()` call, we use 30 again here. Additionally, we have to specify the observation period for each individual. In the simulation, all individuals are observed for the same duration, namely from 0 to `max_t`, which we set to 1080 earlier. In real applications, individual-level observation times may be set, as will be illustrated later. Finally, we use a constant baseline hazard here, essentially assuming $\lambda_0(t) = c$. The results can be inspected using:
+
+```{r}
+summary(fit)
+```
+
+We obtain an estimated incidence rate ratio (IRR) of `r round(fit$IRR, 3)`, which is fairly close to the actual underlying IRR of 2.4. Even though this worked fairly well, it is actually a misspecified model. The simulation conducted by `sim_example_data()` uses both a time-varying baseline hazard for the event intensity and a time-varying baseline hazard for the exposure intensity. Ignoring these time-trends may lead to biased estimates. We should therefore not rely on a constant baseline hazard, as specified by `basehaz = "constant"`.
+
+Instead, we may use a flexible M-Spline based specification:
+
+```{r}
+fit <- icen_sccs(
+  exposures = ldata$exposures,
+  events = ldata$events_cens,
+  id = ".id",
+  time = ".time",
+  risk_period = 30,
+  obs_start = 0,
+  obs_end = 1080,
+  basehaz = "smooth",
+  knots = seq(100, 900, 100),
+  degree = 3
+)
+summary(fit)
+```
+
+Here, we placed spline knots at equally spaced intervals of length 100 with `degree = 3` to model the baseline hazard of the event intensity more flexibly. A similar extension is available for the regular SCCS [@GhebremichaelWeldeselassie2014]. The resulting IRR is `r round(fit$IRR, 3)`, which is actually even close to the real IRR. We may additionally visually inspect the fitted shape of the baseline hazard and exposure time-effects using the associated `plot()` method:
+
+```{r}
+plot(fit)
+```
+
+A clear time trend can be seen in both.
+
+## Convulsions after MMR vaccination
+
+We now move on to a more realistic example. The excellent `SCCS` R package [@Farrington2018] includes multiple different datasets. One of these is the `condat` dataset, which can be inspected using:
+
+```{r}
+head(condat)
+```
+
+In this dataset, children were followed in their second year of life. The timing of an MMR vaccination and the timing of convulsions was measured to investigate whether the MMR vaccination raises the hazard of convulsions in a short risk period after vaccination [@Farrington2018; @Hanf2013]. Here, `case` identifies the children, `sta` and `end` give the age of the children in days during which the children were under observation, `conv` gives the age at convulsions and `mmr` the age at vaccination. Children may have experienced multiple vaccinations or convulsions. If so, they are included in multiple rows, like `case = 5`.
+
+Suppose that we want to estimate the IRR associated with a risk period of 14 days after MMR vaccination on convulsions. Using the standard `SCCS` package, this could easily be done using the following code:
+
+```{r}
+standardsccs(event ~ mmr, indiv = case, astart = sta, aend = end,
+             aevent = conv, adrug = mmr, aedrug = mmr + 14, expogrp = 1,
+             data = condat)
+```
+
+This returns an IRR of approximately 1.955 (contained in the `exp(coef)` column). Suppose, however, that we do not actually have access to the exact times of convulsions. Maybe we only have access to the health claims data measured on a quarterly basis. We will repeat the analysis below, using an artificially censored version of this dataset.
+
+First, we extract the observation periods and exact event and exposure times:
+
+```{r}
+# read data from SCCS package
+data <- as.data.table(condat)
+setkey(data, case)
+
+# remove all individuals with no events in observation period
+# and remove events that do not fall within as well
+data <- subset(data, conv > sta & conv <= end)
+
+# individual observation start and end
+obs_start <- data[, .(time = min(sta)), by=case]
+obs_end <- data[, .(time = min(end)), by=case]
+obs <- merge(obs_start, obs_end, by="case")
+colnames(obs) <- c("case", "begin", "end")
+
+# convolution events
+events <- data[, c("case", "conv")]
+setnames(events, old="conv", new="time")
+
+# exposures
+exposures <- unique(data, by=c("case", "mmr"))[, c("case", "mmr")]
+exposures <- subset(exposures, !is.na(mmr))
+setnames(exposures, old="mmr", new="time")
+```
+
+The resulting datasets look like this:
+
+```{r}
+head(obs_start)
+```
+
+```{r}
+head(obs_end)
+```
+
+```{r}
+head(exposures)
+```
+
+```{r}
+head(events)
+```
+
+Afterwards, we artificially censor the events using the following code:
+
+```{r}
+## convenience function to artifically censor data
+apply_interval_censoring <- function(d_events, cens_width, max_t,
+                                     keep_overlap_events=FALSE,
+                                     offset=0) {
+  
+  start <- stop <- .time <- NULL
+  
+  d_events[, stop  := offset + ceiling((time - offset) / cens_width) * 
+             cens_width]
+  d_events[, start := stop - cens_width]
+  d_events[, stop  := pmin(stop, max_t)]
+  d_events[, time := NULL]
+  
+  if (!keep_overlap_events) {
+    d_events <- unique(d_events)
+  }
+  
+  return(d_events)
+}
+
+# induce the censoring
+events_cens <- apply_interval_censoring(
+  d_events = events,
+  cens_width = 90,
+  keep_overlap_events = TRUE,
+  max_t = Inf
+)
+    
+# make sure that intervals lie within observation time
+events_cens <- merge(events_cens, obs, by="case", all.x=TRUE, all.y=FALSE,                    
+                     allow.cartesian=TRUE)
+events_cens[start < begin, start := begin]
+events_cens[stop > end, stop := end]
+events_cens[, begin := NULL]
+events_cens[, end := NULL]
+```
+
+Here, we divided the time-axis into bins of length 90. Any event falling into a bin is coarsened to be equal to that bin. The results look like this:
+
+```{r}
+head(events_cens)
+```
+
+In reality, we would never artificially induce censoring. This is only done for illustrative purposes. Now we can use `icen_sccs()` again to fit the SCCS method:
+
+```{r}
+fit <- icen_sccs(
+  exposures = exposures,
+  events = events_cens,
+  id = "case",
+  risk_period = 14,
+  obs_start = obs_start,
+  obs_end = obs_end,
+  basehaz = "piecewise",
+  cuts = c(0, seq(400, 700, 100), Inf)
+)
+summary(fit)
+```
+
+Here we used a piecewise constant baseline hazard specification to showcase that this is also possible. The results are not exactly the same, but the 95% confidence interval comfortably includes the point estimate obtained using the exact event times. Note that the confidence interval is also much wider than the previous one, due to the loss of information induced through interval-censoring.
+
+# Discussion
+
+The SCCS design is a very powerful method, if its assumptions are met. Due to its efficient usage of observation time, it often beats other self-controlled methods in terms of power and mean-squared error [@Takeuchi2018]. The `icenSCCS` package allow users to apply this useful method even if the exact timing of the events is not known.
 
 # References
-
-Denz, Robin and Nina Timmesfeld (2026). "Simulating Complex Cross-Sectional and Longitudinal Data using the simDAG R Package". Journal of Statistical Software 116 (2), doi: 10.18637/jss.v116.i02.
