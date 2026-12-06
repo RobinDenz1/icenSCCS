@@ -47,7 +47,7 @@ If you encounter any bugs or have any specific feature requests, please file an 
 
 For exemplary purposes, we will simulate some data:
 
-```{r}
+```{r, message=FALSE, warning=FALSE}
 library(data.table)
 library(icenSCCS)
 

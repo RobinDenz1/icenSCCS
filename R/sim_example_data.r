@@ -89,6 +89,7 @@ sim_example_data <- function(n, irr, risk_period=40, basehaz="constant",
 #       observations every "cens_width" days, so that everyones events
 #       are interval-censored on the same grid
 #' @importFrom data.table :=
+#' @importFrom data.table setcolorder
 apply_interval_censoring <- function(d_events, cens_width, max_t,
                                      keep_overlap_events=FALSE,
                                      offset=0) {
@@ -104,6 +105,8 @@ apply_interval_censoring <- function(d_events, cens_width, max_t,
   if (!keep_overlap_events) {
     d_events <- unique(d_events)
   }
+  
+  setcolorder(d_events, neworder=c(colnames(d_events)[1], "start", "stop"))
   
   return(d_events)
 }
