@@ -66,10 +66,10 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
           d_visits <- sim_visits(d_cases, max_t=1080, mean_gap=72,
                                  p_exp=0.8, d_exposures=ldata$exposures)
         } else if (L$cens_scenario=="S4a") {
-          d_visits <- sim_visits(d_cases, max_t=1080, mean_gap=90,
+          d_visits <- sim_visits(d_cases, max_t=1080, mean_gap=93.6,
                                  p_event=0.5, d_events=ldata$events)
         } else if (L$cens_scenario=="S4b") {
-          d_visits <- sim_visits(d_cases, max_t=1080, mean_gap=120,
+          d_visits <- sim_visits(d_cases, max_t=1080, mean_gap=133,
                                  p_event=1, d_events=ldata$events)
         }
         
@@ -84,6 +84,8 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
     
     cuts_regular <- c(seq(0, 1080, 50), 1080)
     
+    # TODO: use tryCatch() here, so that error with conf_int = TRUE does
+    #       not result in a total method failure
     if (L$method=="icSCCS_c") {
       out <- icen_sccs(
         exposures = ldata$exposures,
@@ -176,6 +178,8 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
   return(sim)
 }
 
+#### Main simulation scenarios ####
+
 # simulation with varying baseline hazard and cens_width
 sim1 <- run_simulation(
   n_sim = 50000,
@@ -209,3 +213,39 @@ sim2 <- run_simulation(
   seed = 2345
 )
 saveRDS(sim2$results, "./Paper/Simulation/Data/sim2.Rds")
+
+#### Additional simulations for the appendix ####
+
+# simulation with varying baseline hazard and cens_width, but smaller n
+sim1_n20000 <- run_simulation(
+  n_sim = 20000,
+  n_repeats = 1000,
+  irr = 2.5,
+  methods = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
+              "SCCS (midpoint)", "SCCS (random)", "SCCS (right)"),
+  basehaz = c("constant", "piecewise", "smooth"),
+  risk_period = 40,
+  cens_scenario = "S0",
+  cens_width = c(30, 90, 180),
+  conf_int = TRUE,
+  n_cores = 8,
+  seed = 234
+)
+saveRDS(sim1_n20000$results, "./Paper/Simulation/Data/sim1_n20000.Rds")
+
+## same as main simulation, but without any effect (type-I error check)
+sim1_irr1 <- run_simulation(
+  n_sim = 50000,
+  n_repeats = 1000,
+  irr = 1,
+  methods = c("icSCCS_c", "icSCCS_pc", "icSCCS_ms", "SCCS (exact)",
+              "SCCS (midpoint)", "SCCS (random)", "SCCS (right)"),
+  basehaz = c("constant", "piecewise", "smooth"),
+  risk_period = 40,
+  cens_scenario = "S0",
+  cens_width = c(30, 90, 180),
+  conf_int = TRUE,
+  n_cores = 8,
+  seed = 234
+)
+saveRDS(sim1_irr1$results, "./Paper/Simulation/Data/sim1_irr1.Rds")

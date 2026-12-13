@@ -19,19 +19,20 @@ prepare_sim_results <- function(d_sim) {
   d_sim <- within(d_sim, {
     log_bias <- beta - log(irr);
     
-    basehaz[basehaz=="constant"] <- "Constant Baseline Hazard";
-    basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Hazard";
-    basehaz[basehaz=="smooth"] <- "Smooth Baseline Hazard";
+    basehaz[basehaz=="constant"] <- "Constant Baseline Intensity";
+    basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Intensity";
+    basehaz[basehaz=="smooth"] <- "Smooth Baseline Intensity";
     
     # no newlines
     method1 <- method;
     method1[method1=="icSCCS_c"] <- "IC SCCS (const)";
     method1[method1=="icSCCS_ms"] <- "IC SCCS (spline)";
     method1[method1=="icSCCS_pc"] <- "IC SCCS (piecewise)";
+    method1[method1=="SCCS (right)"] <- "SCCS (endpoint)";
     method1 <- factor(method1, levels=c("SCCS (exact)", "IC SCCS (const)",
                                         "IC SCCS (piecewise)",
                                         "IC SCCS (spline)", "SCCS (midpoint)",
-                                        "SCCS (right)", "SCCS (random)"));
+                                        "SCCS (endpoint)", "SCCS (random)"));
     # with newlines
     method2 <- method;
     method2[method2=="icSCCS_c"] <- "IC SCCS\n(const)";
@@ -40,11 +41,11 @@ prepare_sim_results <- function(d_sim) {
     method2[method2=="SCCS (exact)"] <- "SCCS\n(exact)";
     method2[method2=="SCCS (midpoint)"] <- "SCCS\n(midpoint)";
     method2[method2=="SCCS (random)"] <- "SCCS\n(random)";
-    method2[method2=="SCCS (right)"] <- "SCCS\n(right)";
+    method2[method2=="SCCS (right)"] <- "SCCS\n(endpoint)";
     method2 <- factor(method2, levels=c("SCCS\n(exact)", "IC SCCS\n(const)",
                                         "IC SCCS\n(piecewise)",
                                         "IC SCCS\n(spline)", "SCCS\n(midpoint)",
-                                        "SCCS\n(right)", "SCCS\n(random)"));
+                                        "SCCS\n(endpoint)", "SCCS\n(random)"));
   })
   
   return(d_sim)
@@ -66,7 +67,7 @@ get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
   
   # identify variables that were varied
   all_vars <- intersect(c("n", "irr", "risk_period", "cens_width",
-                          "cens_scenario", "method", "basehaz", "conf_int"),
+                          "cens_scenario", "method1", "basehaz", "conf_int"),
                         names(d))
   varies <- vapply(all_vars, function(v) uniqueN(d[[v]]) > 1, logical(1))
   all_vars <- all_vars[varies]
@@ -157,17 +158,49 @@ print_stats <- function(d_bias, format="html") {
   knitr::kable(d_bias, format=format, booktabs=TRUE, digits=3, linesep="",
                longtable=TRUE)
 }
+
+## plot for simulation Study 1
+plot_sim1 <- function(d_plot, pal) {
+  
+  ggplot(d_plot, aes(x = method1, y = log_bias, fill = method1)) +
+    geom_hline(yintercept=0, linetype="dashed",
+               colour="grey30", linewidth=0.4) +
+    geom_boxplot(width=0.7, linewidth=0.3, colour="grey20",
+                 outlier.size=0.5, outlier.alpha=0.3) +
+    facet_grid(cols=ggplot2::vars(cens_width), rows=ggplot2::vars(basehaz)) +
+    scale_fill_manual(values=pal, name=NULL) +
+    guides(fill = guide_legend(nrow=2, byrow=TRUE)) +
+    labs(x=NULL, y=expression(hat(beta) - beta)) +
+    theme_minimal(base_size=10) +
+    theme(
+      legend.position = "bottom",
+      legend.key.size = unit(0.35, "cm"),
+      axis.text.x = element_blank(),
+      axis.ticks.x = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.minor = element_blank(),
+      panel.spacing = unit(0.8, "lines"),
+      strip.text = element_text(face = "bold", size=9)
+    )
+}
+
 ```
 
 ```{r}
 # read in simulated data
 d_sim1 <- readRDS("./Data/sim1.Rds")
+d_sim1_n20000 <- readRDS("./Data/sim1_n20000.Rds")
+d_sim1_irr1 <- readRDS("./Data/sim1_irr1.Rds")
 d_sim2 <- readRDS("./Data/sim2.Rds")
 
 d_sim1 <- prepare_sim_results(d_sim1)
+d_sim1_n20000 <- prepare_sim_results(d_sim1_n20000)
+d_sim1_irr1 <- prepare_sim_results(d_sim1_irr1)
 d_sim2 <- prepare_sim_results(d_sim2)
 
 d_bias1 <- get_stats_table(d_sim1, n_repeats=1000)
+d_bias1_n20000 <- get_stats_table(d_sim1_n20000, n_repeats=1000)
+d_bias1_irr1 <- get_stats_table(d_sim1_irr1, n_repeats=1000)
 d_bias2 <- get_stats_table(d_sim2, n_repeats=1000) # TODO: look at n NA
 ```
 
@@ -194,28 +227,8 @@ pal <- setNames(
   ), estimator_levels
 )
 
-p <- ggplot(d_plot, aes(x = method1, y = log_bias, fill = method1)) +
-  geom_hline(yintercept = 0, linetype = "dashed",
-             colour = "grey30", linewidth = 0.4) +
-  geom_boxplot(width = 0.7, linewidth = 0.3, colour = "grey20",
-               outlier.size = 0.5, outlier.alpha = 0.3) +
-  facet_grid(cols=vars(cens_width), rows=vars(basehaz)) +
-  scale_fill_manual(values = pal, name = NULL) +
-  guides(fill = guide_legend(nrow = 2)) +
-  labs(x = NULL, y = expression(hat(beta) - beta)) +
-  theme_minimal(base_size = 10) +
-  theme(
-    legend.position = "bottom",
-    legend.key.size = unit(0.35, "cm"),
-    axis.text.x = element_blank(),
-    axis.ticks.x = element_blank(),
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor = element_blank(),
-    panel.spacing = unit(0.8, "lines"),
-    strip.text = element_text(face = "bold", size = 9)
-  )
-
-ggsave("./Plots/sim1_bias.pdf", p, width=7.5, height=8)
+plot_sim1(d_plot, pal=pal)
+ggsave("./Plots/sim1_bias.pdf", width=7.5, height=8.2)
 ```
 
 ```{r}
@@ -246,7 +259,7 @@ d_plot[, group := factor(
 
 dodge <- position_dodge(width = 0.8)
 
-p <- ggplot(d_plot, aes(x = scenario, y = log_bias, fill = method1)) +
+ggplot(d_plot, aes(x = scenario, y = log_bias, fill = method1)) +
   geom_hline(yintercept = 0, linetype = "dashed",
              colour = "grey30", linewidth = 0.4) +
   geom_boxplot(position = dodge, width = 0.7, linewidth = 0.35,
@@ -267,10 +280,45 @@ p <- ggplot(d_plot, aes(x = scenario, y = log_bias, fill = method1)) +
     axis.text.x = element_text(lineheight = 0.9),
     axis.title.y = element_text(margin = margin(r = 6))
   )
-
-ggsave("./Plots/sim2_bias.pdf", p, width=9, height=4.2)
+ggsave("./Plots/sim2_bias.pdf", width=9, height=4.2)
 ```
 
 ```{r}
 print_stats(d_bias2)
+```
+
+# Simulation 1 (n = 20,000)
+
+```{r}
+d_plot <- copy(as.data.table(d_sim1_n20000))
+
+d_plot[, cens_width := factor(
+  cens_width, levels = c(30, 90, 180),
+  labels = c("Width 30 days", "Width 90 days", "Width 180 days")
+)]
+
+plot_sim1(d_plot, pal=pal)
+ggsave("./Plots/sim1_bias_n20000.pdf", width=7.5, height=8.2)
+```
+
+```{r}
+print_stats(d_bias1_n20000)
+```
+
+# Simulation 1 (IRR = 1)
+
+```{r}
+d_plot <- copy(as.data.table(d_sim1_irr1))
+
+d_plot[, cens_width := factor(
+  cens_width, levels = c(30, 90, 180),
+  labels = c("Width 30 days", "Width 90 days", "Width 180 days")
+)]
+
+plot_sim1(d_plot, pal=pal)
+ggsave("./Plots/sim1_bias_irr1.pdf", width=7.5, height=8.2)
+```
+
+```{r}
+print_stats(d_bias1_irr1)
 ```

@@ -152,5 +152,5 @@ visits_to_intervals <- function(d_events, d_visits, max_t) {
     list(b[j], b[j + 1])
   }, by=.id]
   
-  return(unique(out[, .(.id, start, stop)]))
+  return(out[, .(.id, start, stop)])
 }

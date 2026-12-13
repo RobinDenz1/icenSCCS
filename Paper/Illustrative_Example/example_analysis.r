@@ -1,5 +1,6 @@
 
 library(SCCS)
+library(icenSCCS)
 library(SPMD)
 library(data.table)
 library(MatchTime)
@@ -11,7 +12,8 @@ source("./Paper/Simulation/sim_helpers.r")
 
 ## apply single imputation method
 apply_sccs_imputation <- function(exposures, events_cens, obs_start,
-                                  obs_end, risk_period, type="midpoint") {
+                                  obs_end, risk_period, type="midpoint",
+                                  spline=FALSE) {
   
   events_imputed <- copy(events_cens)
   
@@ -39,9 +41,131 @@ apply_sccs_imputation <- function(exposures, events_cens, obs_start,
   setnames(d_sccs, old="case", new=".id")
   d_sccs[, start := as.numeric(start)]
   
-  fit_imp <- estimate_sccs(d_sccs, spline=F, cuts=c(seq(366, 700, 30), 730),
-                           df=10, conf_int=TRUE)
+  fit_imp <- estimate_sccs(d_sccs, spline=spline,
+                           cuts=c(seq(366, 700, 30), 730),
+                           df=5, conf_int=TRUE)
   return(fit_imp)
+}
+
+## format numbers appropriately
+fmt <- function(x, digits) {
+  x <- round(x, digits) + 0
+  out <- formatC(x, format="f", digits=digits)
+  out[!is.finite(x)] <- "NA"
+  return(out)
+}
+
+## run the entire analysis with varying censoring widths and offsets for
+## the grid origin (all of them)
+run_analysis <- function(events, exposures, obs_start, obs_end,
+                         obs, risk_period, spline=FALSE,
+                         widths=seq(1, 150, 1)) {
+  
+  # set argument for splines
+  if (spline) {
+    basehaz <- "smooth"
+  } else {
+    basehaz <- "constant"
+  }
+  
+  # run analysis
+  out <- list()
+  for (i in seq_len(length(widths))) {
+    
+    offsets <- 0:(widths[i]-1)
+    
+    for (j in seq_len(length(offsets))) {
+      
+      # add artificial interval-censoring
+      events_cens <- copy(events)
+      setnames(events_cens, old="time", new=".time")
+      
+      events_cens <- icenSCCS:::apply_interval_censoring(
+        d_events = events_cens,
+        cens_width = widths[i],
+        keep_overlap_events = TRUE,
+        max_t = Inf,
+        offset = offsets[j]
+      )
+      
+      # make sure that intervals lie within observation time
+      events_cens <- merge(events_cens, obs, by="case", all.x=TRUE,
+                           all.y=FALSE, allow.cartesian=TRUE)
+      events_cens[start < begin, start := begin]
+      events_cens[stop > end, stop := end]
+      events_cens[, begin := NULL]
+      events_cens[, end := NULL]
+      
+      # proposed estimator
+      fitIC <- tryCatch({
+        icen_sccs(
+          exposures = exposures,
+          events = events_cens,
+          id = "case",
+          risk_period = risk_period,
+          obs_start = obs_start,
+          obs_end = obs_end,
+          basehaz = basehaz,
+          knots = seq(400, 700, 100),
+          maxit = 2000,
+          reltol = 1e-12
+        )
+      },
+        error = function(x) {list(beta=NA, CI_beta=c(NA, NA), SE=NA)}
+      )
+      
+      # midpoint imputation
+      fit_midpoint <- apply_sccs_imputation(
+        exposures = exposures,
+        events_cens = events_cens,
+        obs_start = obs_start,
+        obs_end = obs_end,
+        risk_period = risk_period,
+        type = "midpoint",
+        spline = spline
+      )
+      
+      # endpoint imputation
+      fit_endpoint <- apply_sccs_imputation(
+        exposures = exposures,
+        events_cens = events_cens,
+        obs_start = obs_start,
+        obs_end = obs_end,
+        risk_period = risk_period,
+        type = "stop",
+        spline = spline
+      )
+      
+      # random point imputation
+      fit_random <- apply_sccs_imputation(
+        exposures = exposures,
+        events_cens = events_cens,
+        obs_start = obs_start,
+        obs_end = obs_end,
+        risk_period = risk_period,
+        type = "random",
+        spline = spline
+      )
+      
+      # put together output
+      out[[length(out)+1]] <- data.table(
+        cens_width = rep(widths[i], 4),
+        offset = rep(offsets[j], 4),
+        method = c("likelihood", "midpoint", "endpoint", "random"),
+        beta = c(fitIC$beta, fit_midpoint$beta, fit_endpoint$beta,
+                 fit_random$beta),
+        se = c(fitIC$SE, fit_midpoint$SE, fit_endpoint$SE, fit_random$SE),
+        ci_lower = c(fitIC$CI_beta[1], fit_midpoint$CI_beta[1],
+                     fit_endpoint$CI_beta[1], fit_random$CI_beta[1]),
+        ci_upper = c(fitIC$CI_beta[2], fit_midpoint$CI_beta[1],
+                     fit_endpoint$CI_beta[1], fit_random$CI_beta[1])
+      )  
+    }
+    print(i)
+  }
+  
+  out <- rbindlist(out)
+  return(out)
 }
 
 # what risk period to use
@@ -83,106 +207,45 @@ setnames(d_sccs, old="case", new=".id")
 d_sccs[, start := as.numeric(start)]
 
 # point estimate using the available exact event dates
-sccs <- estimate_sccs(d_sccs, spline=FALSE, cuts=c(seq(366, 700, 30), 730),
-                      df=10, conf_int=TRUE)
+sccs <- estimate_sccs(d_sccs, spline=FALSE, conf_int=TRUE)
+sccs_spline <- estimate_sccs(d_sccs, spline=TRUE,
+                             cuts=c(seq(366, 700, 30), 730),
+                             df=5, conf_int=TRUE)
 
-## run analysis for all censoring widths and offsets
-widths <- seq(1, 150, 1)
-out <- list()
-for (i in seq_len(length(widths))) {
-  
-  offsets <- 0:(widths[i]-1)
-  
-  for (j in seq_len(length(offsets))) {
-    
-    # add artificial interval-censoring
-    events_cens <- copy(events)
-    setnames(events_cens, old="time", new=".time")
-    
-    events_cens <- icenSCCS:::apply_interval_censoring(
-      d_events = events_cens,
-      cens_width = widths[i],
-      keep_overlap_events = TRUE,
-      max_t = Inf,
-      offset = offsets[j]
-    )
-    
-    # make sure that intervals lie within observation time
-    events_cens <- merge(events_cens, obs, by="case", all.x=TRUE, all.y=FALSE,
-                         allow.cartesian=TRUE)
-    events_cens[start < begin, start := begin]
-    events_cens[stop > end, stop := end]
-    events_cens[, begin := NULL]
-    events_cens[, end := NULL]
-    
-    # proposed estimator
-    fitIC <- tryCatch({icen_sccs(
-      exposures = exposures,
-      events = events_cens,
-      id = "case",
-      risk_period = risk_period,
-      obs_start = obs_start,
-      obs_end = obs_end,
-      #basehaz = "piecewise",
-      #cuts = c(0, seq(400, 700, 100), Inf),
-      basehaz = "constant",
-      #basehaz = "smooth",
-      #knots = seq(400, 700, 100),
-      maxit = 2000,
-      reltol = 1e-12
-    )},
-      error = function(x) {list(beta = NA, CI_beta=c(NA, NA))}
-    )
-    
-    # midpoint imputation
-    fit_midpoint <- apply_sccs_imputation(
-      exposures = exposures,
-      events_cens = events_cens,
-      obs_start = obs_start,
-      obs_end = obs_end,
-      risk_period = risk_period,
-      type = "midpoint"
-    )
-    
-    # endpoint imputation
-    fit_endpoint <- apply_sccs_imputation(
-      exposures = exposures,
-      events_cens = events_cens,
-      obs_start = obs_start,
-      obs_end = obs_end,
-      risk_period = risk_period,
-      type = "stop"
-    )
-    
-    # random point imputation
-    fit_random <- apply_sccs_imputation(
-      exposures = exposures,
-      events_cens = events_cens,
-      obs_start = obs_start,
-      obs_end = obs_end,
-      risk_period = risk_period,
-      type = "random"
-    )
-    
-    # put together output
-    out[[length(out)+1]] <- data.table(
-      cens_width = rep(widths[i], 4),
-      offset = rep(offsets[j], 4),
-      method = c("likelihood", "midpoint", "endpoint", "random"),
-      beta = c(fitIC$beta, fit_midpoint$beta, fit_endpoint$beta,
-               fit_random$beta),
-      se = c(fitIC$SE, fit_midpoint$SE, fit_endpoint$SE, fit_random$SE),
-      ci_lower = c(fitIC$CI_beta[1], fit_midpoint$CI_beta[1],
-                   fit_endpoint$CI_beta[1], fit_random$CI_beta[1]),
-      ci_upper = c(fitIC$CI_beta[2], fit_midpoint$CI_beta[1],
-                   fit_endpoint$CI_beta[1], fit_random$CI_beta[1])
-    )  
-  }
-  print(i)
-}
+# main analysis
+set.seed(5465679)
+out <- run_analysis(
+  events = events,
+  exposures = exposures,
+  obs_start = obs_start,
+  obs_end = obs_end,
+  obs = obs,
+  risk_period = risk_period,
+  spline = FALSE,
+  widths = seq(1, 150, 1)
+)
+saveRDS(out, "./Paper/Illustrative_Example/sim_out.Rds")
 
-out <- rbindlist(out)
+# sensitivity analysis with spline-based baseline hazard modeling
+set.seed(563456)
+out_spline <- run_analysis(
+  events = events,
+  exposures = exposures,
+  obs_start = obs_start,
+  obs_end = obs_end,
+  obs = obs,
+  risk_period = risk_period,
+  spline = TRUE,
+  widths = seq(1, 150, 1)
+)
+saveRDS(out_spline, "./Paper/Illustrative_Example/sim_out_sens.Rds")
 
+#### main analysis ####
+
+out <- readRDS("./Paper/Illustrative_Example/sim_out.Rds")
+out_spline <- readRDS("./Paper/Illustrative_Example/sim_out_sens.Rds")
+
+# create table for main results
 out2 <- out[, .(mean_beta = mean(beta),
                 mean_se = sqrt(mean(se^2)),
                 sd_beta = sd(beta),
@@ -191,10 +254,36 @@ out2 <- out[, .(mean_beta = mean(beta),
 out2[, mean_IRR := exp(mean_beta)]
 out2[, ci_lower := exp(mean_beta - 1.96 * mean_se)]
 out2[, ci_upper := exp(mean_beta + 1.96 * mean_se)]
-saveRDS(out2, "./Paper/Illustrative_Example/sim_out.Rds")
 
-# plot all considered censoring widths
-ggplot(out2, aes(x=cens_width, y=mean_IRR)) +
+# data for table in main text
+out2[, irr_ci := paste0(fmt(mean_IRR, digits=3), " [", fmt(ci_lower, digits=3),
+                        ", ", fmt(ci_upper, digits=3), "]")]
+out2[, sd_beta_fmt := fmt(sd_beta, digits=3)]
+out2[, method_f := factor(method, levels=c("likelihood", "midpoint",
+                                           "endpoint", "random"),
+                          labels=c("IC SCCS", "SCCS (midpoint)",
+                                   "SCCS (endpoint)", "SCCS (random)"))]
+
+tab_data <- subset(out2, cens_width %in% c(7, 30, 60, 90))
+tab_data <- tab_data[, c("cens_width", "method", "irr_ci", "sd_beta_fmt")]
+
+knitr::kable(tab_data, format="latex", linesep="")
+
+## plot all considered censoring widths for appendix
+estimator_levels <- levels(droplevels(out2$method_f))
+pal <- setNames(
+  c(
+    "#0072B2",  # Blue
+    "#E69F00",  # Orange
+    "#009E73",  # Bluish green
+    "#D55E00",  # Vermillion
+    "#56B4E9",  # Sky blue
+    "#CC79A7",  # Reddish purple
+    "#F0E442"   # Yellow
+  ), estimator_levels
+)
+
+ggplot(out2, aes(x=cens_width, y=mean_IRR, fill=method_f)) +
   annotate("rect", xmin=-Inf, xmax=Inf,
            ymin=exp(sccs$CI_beta[1]),
            ymax=exp(sccs$CI_beta[2]),
@@ -203,9 +292,45 @@ ggplot(out2, aes(x=cens_width, y=mean_IRR)) +
   geom_hline(yintercept=exp(sccs$CI_beta[1]), linetype="dotted") +
   geom_hline(yintercept=exp(sccs$CI_beta[2]), linetype="dotted") +
   pammtools::geom_stepribbon(aes(ymin=ci_lower, ymax=ci_upper), alpha=0.3) +
-  geom_step() +
+  geom_step(aes(color=method_f)) +
   theme_minimal() +
-  facet_wrap(~ method) +
-  labs(x="Width of censoring interval", y=expression(exp(beta)))
-ggsave("./Paper/Illustrative_Example/applied_example_curves.png", width=6,
+  facet_wrap(~ method_f) +
+  labs(x="Width of censoring interval", y=expression(exp(hat(beta)))) +
+  theme(legend.position="none") +
+  scale_fill_manual(values=pal, name=NULL) +
+  scale_color_manual(values=pal, name=NULL)
+ggsave("./Paper/Illustrative_Example/applied_example_curves.pdf", width=6,
        height=5)
+
+
+ggplot(test, aes(x=offset, y=beta)) +
+  geom_line() +
+  geom_ribbon(aes(ymin=ci_lower, ymax=ci_upper), alpha=0.3) +
+  theme_bw() +
+  labs(y="IRR") +
+  theme(legend.position="none")
+ggsave("irr_by_offset.png", width=6, height=4)
+
+#### sensitivity analysis ####
+
+out2 <- out_spline[, .(mean_beta = mean(beta),
+                mean_se = sqrt(mean(se^2)),
+                sd_beta = sd(beta),
+                sd_se = sd(se)),
+            by=c("method", "cens_width")]
+out2[, mean_IRR := exp(mean_beta)]
+out2[, ci_lower := exp(mean_beta - 1.96 * mean_se)]
+out2[, ci_upper := exp(mean_beta + 1.96 * mean_se)]
+
+# data for table in appendix
+out2[, irr_ci := paste0(fmt(mean_IRR, digits=3), " [", fmt(ci_lower, digits=3),
+                        ", ", fmt(ci_upper, digits=3), "]")]
+out2[, sd_beta_fmt := fmt(sd_beta, digits=3)]
+out2[, method_f := factor(method, levels=c("likelihood", "midpoint",
+                                           "endpoint", "random"),
+                          labels=c("IC SCCS", "SCCS (midpoint)",
+                                   "SCCS (endpoint)", "SCCS (random)"))]
+
+tab_data <- out2[, c("cens_width", "method", "irr_ci", "sd_beta_fmt")]
+
+knitr::kable(tab_data, format="latex", linesep="")
