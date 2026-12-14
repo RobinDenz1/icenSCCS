@@ -84,8 +84,6 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
     
     cuts_regular <- c(seq(0, 1080, 50), 1080)
     
-    # TODO: use tryCatch() here, so that error with conf_int = TRUE does
-    #       not result in a total method failure
     if (L$method=="icSCCS_c") {
       out <- icen_sccs(
         exposures = ldata$exposures,
@@ -96,7 +94,9 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
         obs_end = 1080,
         time = ".time",
         basehaz = "constant",
-        conf_int = L$conf_int
+        conf_int = L$conf_int,
+        maxit = 2000,
+        reltol = 1e-12
       )
     } else if (L$method=="icSCCS_pc") {
       out <- icen_sccs(
@@ -109,7 +109,9 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
         time = ".time",
         basehaz = "piecewise",
         cuts = c(seq(0, 1000, 100), 1080),
-        conf_int = L$conf_int
+        conf_int = L$conf_int,
+        maxit = 2000,
+        reltol = 1e-12
       )
     } else if (L$method=="icSCCS_ms") {
       out <- icen_sccs(
@@ -122,7 +124,9 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
         time = ".time",
         basehaz = "smooth",
         knots = seq(100, 1000, 100),
-        conf_int = L$conf_int
+        conf_int = L$conf_int,
+        maxit = 2000,
+        reltol = 1e-12
       )
     } else if (L$method=="SCCS (exact)") {
       out <- estimate_sccs(data=ldata$full, spline=TRUE,
@@ -178,6 +182,39 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
   return(sim)
 }
 
+## run a single very large simulation to check expected number of
+## individuals with events and individuals with exposure + event
+get_expected_numbers <- function(n_sim, n_repeats, irr, basehaz, risk_period,
+                                 max_t=1080) {
+  
+  out <- vector(mode="list", length=n_repeats)
+  for (i in seq_len(n_repeats)) {
+    
+    ldata <- sim_example_data(n=n_sim, irr=irr, risk_period=risk_period,
+                              basehaz=basehaz, max_t=max_t)
+    
+    n_with_event <- uniqueN(ldata$events$.id)
+    n_with_exposure <- uniqueN(ldata$exposures$.id)
+    n_with_event_and_exposure <- length(intersect(ldata$events$.id,
+                                                  ldata$exposures$.id))
+    n_events <- nrow(ldata$events)
+    n_exposures <- nrow(ldata$exposures)
+    
+    out[[i]] <- data.table(
+      n_with_event = n_with_event,
+      n_with_exposure = n_with_exposure,
+      n_with_event_and_exposure = n_with_event_and_exposure,
+      n_events = n_events,
+      n_exposures = n_exposures
+    )
+    print(i)
+  }
+  
+  out <- rbindlist(out)
+  
+  return(out)
+}
+
 #### Main simulation scenarios ####
 
 # simulation with varying baseline hazard and cens_width
@@ -214,6 +251,15 @@ sim2 <- run_simulation(
 )
 saveRDS(sim2$results, "./Paper/Simulation/Data/sim2.Rds")
 
+# expected numbers
+sim1_n <- get_expected_numbers(
+  n_sim = 50000,
+  n_repeats = 1000,
+  irr = 2.5,
+  basehaz = "smooth",
+  risk_period = 40
+)
+
 #### Additional simulations for the appendix ####
 
 # simulation with varying baseline hazard and cens_width, but smaller n
@@ -233,6 +279,15 @@ sim1_n20000 <- run_simulation(
 )
 saveRDS(sim1_n20000$results, "./Paper/Simulation/Data/sim1_n20000.Rds")
 
+# expected numbers
+sim1_n20000_n <- get_expected_numbers(
+  n_sim = 20000,
+  n_repeats = 1000,
+  irr = 2.5,
+  basehaz = "smooth",
+  risk_period = 40
+)
+
 ## same as main simulation, but without any effect (type-I error check)
 sim1_irr1 <- run_simulation(
   n_sim = 50000,
@@ -249,3 +304,12 @@ sim1_irr1 <- run_simulation(
   seed = 234
 )
 saveRDS(sim1_irr1$results, "./Paper/Simulation/Data/sim1_irr1.Rds")
+
+# expected numbers
+sim1_irr1_n <- get_expected_numbers(
+  n_sim = 50000,
+  n_repeats = 1000,
+  irr = 1,
+  basehaz = "smooth",
+  risk_period = 40
+)

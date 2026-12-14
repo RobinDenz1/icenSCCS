@@ -124,9 +124,10 @@ fit_ic_sccs_strat <- function(d_periods, optim_method="BFGS", conf_int=TRUE,
     vcov <- tryCatch(
       solve(fit$hessian),
       error = function(e) {
-        stop("Could not invert the Hessian. ",
-             "The observed information may be singular or ill-conditioned.",
-             call.=FALSE)
+        warning("Could not invert the Hessian. ",
+                "The observed information may be singular or ill-conditioned.",
+                call.=FALSE)
+        return(NA)
         }
     )
     vcov <- (vcov + t(vcov)) / 2

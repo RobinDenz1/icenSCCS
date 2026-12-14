@@ -19,6 +19,7 @@ prepare_sim_results <- function(d_sim) {
   d_sim <- within(d_sim, {
     log_bias <- beta - log(irr);
     
+    basehaz2 <- basehaz;
     basehaz[basehaz=="constant"] <- "Constant Baseline Intensity";
     basehaz[basehaz=="piecewise"] <- "Piecewise Constant Baseline Intensity";
     basehaz[basehaz=="smooth"] <- "Smooth Baseline Intensity";
@@ -46,6 +47,18 @@ prepare_sim_results <- function(d_sim) {
                                         "IC SCCS\n(piecewise)",
                                         "IC SCCS\n(spline)", "SCCS\n(midpoint)",
                                         "SCCS\n(endpoint)", "SCCS\n(random)"));
+    
+    method3 <- method;
+    method3[method3=="icSCCS_c"] <- "IC (constant)";
+    method3[method3=="icSCCS_ms"] <- "IC (spline)";
+    method3[method3=="icSCCS_pc"] <- "IC (piecewise)";
+    method3[method3=="SCCS (midpoint)"] <- "Imp. (midpoint)";
+    method3[method3=="SCCS (random)"] <- "Imp. (random)";
+    method3[method3=="SCCS (right)"] <- "Imp. (endpoint)";
+    method3 <- factor(method3, levels=c("SCCS (exact)", "IC (constant)",
+                                        "IC (piecewise)",
+                                        "IC (spline)", "Imp. (midpoint)",
+                                        "Imp. (endpoint)", "Imp. (random)"));
   })
   
   return(d_sim)
@@ -67,7 +80,7 @@ get_stats_table <- function(d_sim, n_repeats=NULL, digits=3, raw=FALSE) {
   
   # identify variables that were varied
   all_vars <- intersect(c("n", "irr", "risk_period", "cens_width",
-                          "cens_scenario", "method1", "basehaz", "conf_int"),
+                          "cens_scenario", "method3", "basehaz2", "conf_int"),
                         names(d))
   varies <- vapply(all_vars, function(v) uniqueN(d[[v]]) > 1, logical(1))
   all_vars <- all_vars[varies]
@@ -201,7 +214,7 @@ d_sim2 <- prepare_sim_results(d_sim2)
 d_bias1 <- get_stats_table(d_sim1, n_repeats=1000)
 d_bias1_n20000 <- get_stats_table(d_sim1_n20000, n_repeats=1000)
 d_bias1_irr1 <- get_stats_table(d_sim1_irr1, n_repeats=1000)
-d_bias2 <- get_stats_table(d_sim2, n_repeats=1000) # TODO: look at n NA
+d_bias2 <- get_stats_table(d_sim2, n_repeats=1000)
 ```
 
 # Simulation 1

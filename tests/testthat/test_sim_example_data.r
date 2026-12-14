@@ -147,8 +147,8 @@ test_that("apply_interval_censoring removes overlapping duplicate intervals by d
   
   expected <- data.table::data.table(
     .id = c(1L, 1L, 2L),
-    stop = c(20, 23, 20),
-    start = c(10, 20, 10)
+    start = c(10, 20, 10),
+    stop = c(20, 23, 20)
   )
   data.table::setorder(expected, .id, start, stop)
   
