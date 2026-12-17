@@ -259,6 +259,7 @@ sim1_n <- get_expected_numbers(
   basehaz = "smooth",
   risk_period = 40
 )
+saveRDS(sim1_n, "./Paper/Simulation/Data/sim1_n.Rds")
 
 #### Additional simulations for the appendix ####
 
@@ -287,6 +288,7 @@ sim1_n20000_n <- get_expected_numbers(
   basehaz = "smooth",
   risk_period = 40
 )
+saveRDS(sim1_n20000_n, "./Paper/Simulation/Data/sim1_n20000_n.Rds")
 
 ## same as main simulation, but without any effect (type-I error check)
 sim1_irr1 <- run_simulation(
@@ -313,3 +315,4 @@ sim1_irr1_n <- get_expected_numbers(
   basehaz = "smooth",
   risk_period = 40
 )
+saveRDS(sim1_irr1_n, "./Paper/Simulation/Data/sim1_irr1_n.Rds")

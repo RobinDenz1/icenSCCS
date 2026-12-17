@@ -27,7 +27,7 @@ Author: Robin Denz
 
 ## Description
 
-`icenSCCS` is a small R Package implementing an extenstion to the Self-Controlled Case Series design, which allows users to supply interval-censored data. This may be very useful, when the exposure times are known exactly, but the event times are only known to be in specific intervals. An example is the estimation of vaccine-safety using German health claims data. Here, the exact timings of vaccinations are recorded, but possible outcomes such as disease diagnosis, are only recorded semi-quarterly in the outpatient setting. Importantly, the method retains all attributes of the standard SCCS method. For example, the method still automatically adjusts for all time-invariant confounders. The package supports constant, piece-wise constant and smooth baseline hazard. The latter is achieved using M-spline modelling. The extension is described in detail in the associated paper.
+`icenSCCS` is a small R Package implementing an extension to the Self-Controlled Case Series design, which allows users to supply interval-censored data. This may be very useful, when the exposure times are known exactly, but the event times are only known to be in specific intervals. An example is the estimation of vaccine-safety using German health claims data. Here, the exact timings of vaccinations are recorded, but possible outcomes such as disease diagnosis, are only recorded semi-quarterly in the outpatient setting. Importantly, the method retains all attributes of the standard SCCS method. For example, the method still automatically adjusts for all time-invariant confounders. The package supports constant, piecewise constant and smooth baseline hazard. The latter is achieved using M-spline modelling. The extension is described in detail in the associated paper.
 
 ## Installation
 
@@ -96,7 +96,7 @@ plot(fit, time_grid=0:1000)
 
 If you use this package, please cite the associated article:
 
-PUT PAPER HERE
+PAPER TO BE ADDED
 
 ## License
 

@@ -279,6 +279,6 @@ Here we used a piecewise constant baseline hazard specification to showcase that
 
 # Discussion
 
-The SCCS design is a very powerful method, if its assumptions are met. Due to its efficient usage of observation time, it often beats other self-controlled methods in terms of power and mean-squared error [@Takeuchi2018]. The `icenSCCS` package allow users to apply this useful method even if the exact timing of the events is not known.
+The SCCS design is a very powerful method, if its assumptions are met. Due to its efficient usage of observation time, it often beats other self-controlled methods in terms of power and mean-squared error [@Takeuchi2018]. The `icenSCCS` package allow users to apply this useful method even if the exact timing of the events is not known. The paper associated with this package is currently under review.
 
 # References

@@ -1,5 +1,6 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
+
 <!-- badges: start -->
 
 [![Project Status: WIP - Initial development is in progress, but there
@@ -18,7 +19,7 @@ Author: Robin Denz
 
 ## Description
 
-`icenSCCS` is a small R Package implementing an extenstion to the
+`icenSCCS` is a small R Package implementing an extension to the
 Self-Controlled Case Series design, which allows users to supply
 interval-censored data. This may be very useful, when the exposure times
 are known exactly, but the event times are only known to be in specific
@@ -28,7 +29,7 @@ recorded, but possible outcomes such as disease diagnosis, are only
 recorded semi-quarterly in the outpatient setting. Importantly, the
 method retains all attributes of the standard SCCS method. For example,
 the method still automatically adjusts for all time-invariant
-confounders. The package supports constant, piece-wise constant and
+confounders. The package supports constant, piecewise constant and
 smooth baseline hazard. The latter is achieved using M-spline modelling.
 The extension is described in detail in the associated paper.
 
@@ -83,14 +84,14 @@ and interval-censored events:
 ``` r
 head(ldata$events_cens)
 #> Key: <.id>
-#>      .id  stop start
+#>      .id start  stop
 #>    <int> <num> <num>
-#> 1:    48   100     0
-#> 2:   116   500   400
-#> 3:   139   200   100
-#> 4:   155   400   300
-#> 5:   207   900   800
-#> 6:   223   100     0
+#> 1:    48     0   100
+#> 2:   116   400   500
+#> 3:   139   100   200
+#> 4:   155   300   400
+#> 5:   207   800   900
+#> 6:   223     0   100
 ```
 
 In this simulation, the probability for the outcome is time-dependent,
@@ -144,13 +145,13 @@ effect visually, we can additionally use the associated `plot()` method:
 plot(fit, time_grid=0:1000)
 ```
 
-<img src="man/figures/README-unnamed-chunk-6-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-6-1.png" alt="" width="100%" />
 
 ## Citation
 
 If you use this package, please cite the associated article:
 
-PUT PAPER HERE
+PAPER TO BE ADDED
 
 ## License
 
