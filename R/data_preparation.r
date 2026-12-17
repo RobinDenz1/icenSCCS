@@ -12,10 +12,12 @@ prepare_times <- function(ltimes, obs_start, obs_end) {
   ltimes$d_events[, .id_event := paste0(.id, "_", seq_len(.N)), by=.id]
   
   # repeat all exposures per individual for each event
-  # NOTE: this currently keeps only individuals with at least one event and
-  #       at least one exposure instance
-  # TODO: re-factor so that individuals with events but no exposure are retained,
-  #       so that they can still be used to model the baseline hazard
+  # NOTE: this keeps only individuals with at least one event and
+  #       at least one exposure instance, which is fine because
+  #       (1) individuals without events do not contribute
+  #       (2) individuals without exposure but with event(s) are retained
+  #           in later computations, because d_events directly enters the
+  #           merge_start_stop() call with all=TRUE
   ltimes$d_exposures <- merge.data.table(
     ltimes$d_exposures,
     ltimes$d_events[, c(".id", ".id_event")],

@@ -309,3 +309,44 @@ test_that("some S3 methods checks", {
   ci <- as.vector(suppressWarnings(stats::confint(fit1, parm="Exposure")))
   expect_equal(ci, as.vector(fit1$CI_beta))
 })
+
+test_that("all individuals with events are retained", {
+  
+  # individuals with:
+  #   - no event, no exposure -> never enter the data
+  #   - no event, with exposure -> are removed from further computations
+  #   - with event, no exposure -> are retained because they may contribute
+  #     to the estimation of baseline hazard parameters
+  #   - with event, with exposure -> are retained (most important)
+  
+  set.seed(13245)
+  ldata <- sim_example_data(n=1000, irr=2.5, basehaz="smooth")
+  
+  fit <- icen_sccs(exposures=ldata$exposures,
+                   events=ldata$events_cens,
+                   id=".id",
+                   risk_period=40,
+                   obs_end=1080,
+                   time=".time",
+                   start="start",
+                   stop="stop",
+                   basehaz="constant")
+  
+  # not everyone who has an event was exposed, yet all events are retained
+  expect_false(all(ldata$events$.id %in% ldata$exposures$.id))
+  expect_equal(uniqueN(fit$d_periods$.id), nrow(ldata$events_cens))
+  
+  # individuals with exposure but no event are removed
+  ldata$exposures <- rbind(ldata$exposures, data.table(.id=1001, .time=20))
+  
+  fit2 <- icen_sccs(exposures=ldata$exposures,
+                    events=ldata$events_cens,
+                    id=".id",
+                    risk_period=40,
+                    obs_end=1080,
+                    time=".time",
+                    start="start",
+                    stop="stop",
+                    basehaz="constant")
+  expect_equal(fit$d_periods, fit2$d_periods)
+})

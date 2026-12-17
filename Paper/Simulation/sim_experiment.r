@@ -47,7 +47,8 @@ run_simulation <- function(n_sim, n_repeats, irr, methods, basehaz,
     batch({
       ldata <- sim_example_data(n=L$n, irr=L$irr, basehaz=L$basehaz,
                                 risk_period=L$risk_period,
-                                cens_width=L$cens_width, max_t=1080)
+                                cens_width=L$cens_width, max_t=1080,
+                                keep_overlap_events=TRUE)
       
       if (L$cens_scenario!="S0") {
         
