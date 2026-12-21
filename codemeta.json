@@ -46,6 +46,18 @@
     },
     {
       "@type": "SoftwareApplication",
+      "identifier": "SCCS",
+      "name": "SCCS",
+      "provider": {
+        "@id": "https://cran.r-project.org",
+        "@type": "Organization",
+        "name": "Comprehensive R Archive Network (CRAN)",
+        "url": "https://cran.r-project.org"
+      },
+      "sameAs": "https://CRAN.R-project.org/package=SCCS"
+    },
+    {
+      "@type": "SoftwareApplication",
       "identifier": "knitr",
       "name": "knitr",
       "provider": {
@@ -176,7 +188,7 @@
     },
     "SystemRequirements": null
   },
-  "fileSize": "224.898KB",
+  "fileSize": "308.942KB",
   "releaseNotes": "https://github.com/RobinDenz1/icenSCCS/blob/master/NEWS.md",
   "readme": "https://github.com/RobinDenz1/icenSCCS/blob/main/README.md",
   "contIntegration": ["https://github.com/RobinDenz1/icenSCCS/actions/workflows/R-CMD-check.yaml", "https://app.codecov.io/gh/RobinDenz1/icenSCCS"],

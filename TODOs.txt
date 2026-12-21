@@ -1,4 +1,2 @@
 
 - add paper citation when ready
-- add pkgdown site
-- add coverage / github actions
