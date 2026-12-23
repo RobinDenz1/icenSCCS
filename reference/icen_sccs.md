@@ -167,7 +167,7 @@ The individual likelihood contribution can then be defined as:
 Under some assumptions, the required integrals can be calculated
 directly from the data. The concrete equations and how time-varying
 baseline hazards are handled is explained in detail in the associated
-paper.
+paper (Denz & Timmesfeld 2026).
 
 ## Author
 
@@ -223,6 +223,10 @@ If `conf_int=FALSE`, all objects associated with statistical inference
 [`sim_example_data`](https://robindenz1.github.io/icenSCCS/reference/sim_example_data.md)
 
 ## References
+
+Robin Denz und Nina Timmesfeld (2026). "Self-Controlled Case Series with
+Interval-Censored Events". arXiv preprint. doi:
+10.48550/arXiv.2612.34282
 
 Farrington, C. Paddy (1995). "Relative Incidence Estimation from Case
 Series for Vaccine Safety Evaluation". In: Biometrics 51.1, pp. 228–235.

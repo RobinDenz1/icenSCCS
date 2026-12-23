@@ -70,13 +70,13 @@
 <p>In this small vignette, we introduce the <code>icenSCCS</code>
 package, which can be used to apply the self-controlled case series
 (SCCS) design, originally introduced by <span class="citation">Farrington (1995)</span> and extended to
-interval-censored data by Denz et al. (20XX). In the SCCS design,
-individuals are used as their own controls over time. More precisely,
-the time in a risk period after some exposure is compared to the
-remaining time within each individual. This has the nice effect that all
-confounders that do not vary over time are automatically adjusted for,
-even if they are unmeasured or even unknown. More details on the method
-are given in <span class="citation">Farrington et al. (2018)</span>.</p>
+interval-censored data by <span class="citation">Denz and Timmesfeld
+(2026a)</span>. In the SCCS design, individuals are used as their own
+controls over time. More precisely, the time in a risk period after some
+exposure is compared to the remaining time within each individual. This
+has the nice effect that all confounders that do not vary over time are
+automatically adjusted for, even if they are unmeasured or even unknown.
+More details on the method are given in <span class="citation">Farrington et al. (2018)</span>.</p>
 <p>The usual SCCS methods assume that the exact time of the events is
 known. This is not always the case. In health claims data, for example,
 we often only know that an event happened during a specific quarter. In
@@ -156,7 +156,8 @@ directly from the data. Numerical optimization techniqes may then be
 used to maximize the resulting full likelihood <span class="citation">(Nocedal and Wright 2006)</span>. The package uses
 <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optim()</a></code> internally. Specific likelihood equations and how
 time-varying baseline hazards are handled is explained in detail in the
-associated paper (Denz 20XX).</p>
+associated paper <span class="citation">(Denz and Timmesfeld
+2026a)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="illustrative-examples">Illustrative Examples<a class="anchor" aria-label="anchor" href="#illustrative-examples"></a>
@@ -170,7 +171,7 @@ example data:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2134</span><span class="op">)</span></span>
 <span><span class="va">ldata</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_example_data.html">sim_example_data</a></span><span class="op">(</span>n<span class="op">=</span><span class="fl">10000</span>, irr<span class="op">=</span><span class="fl">2.4</span>, risk_period<span class="op">=</span><span class="fl">30</span>, max_t<span class="op">=</span><span class="fl">1080</span><span class="op">)</span></span></code></pre></div>
-<p>This function uses the <code>simDAG</code> R package <span class="citation">(Denz and Timmesfeld 2026)</span> to simulate data
+<p>This function uses the <code>simDAG</code> R package <span class="citation">(Denz and Timmesfeld 2026b)</span> to simulate data
 according to a suitable event process that fulfills all required
 assumptions. It includes a time-invariant confounder
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>,
@@ -563,8 +564,12 @@ associated with this package is currently under review.</p>
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Denz2026a" class="csl-entry">
+Denz, Robin, and Nina Timmesfeld. 2026a. <em>Self-Controlled Case Series
+with Interval-Censored Events</em>. arXiv Preprint. <a href="https://doi.org/10.48550/arXiv.2612.34282" class="external-link">https://doi.org/10.48550/arXiv.2612.34282</a>.
+</div>
 <div id="ref-Denz2026" class="csl-entry">
-Denz, Robin, and Nina Timmesfeld. 2026. <span>“Simulating Complex
+Denz, Robin, and Nina Timmesfeld. 2026b. <span>“Simulating Complex
 Cross-Sectional and Longitudinal Data Using the simDAG r
 Package.”</span> <em>Journal of Statistical Software</em> 116 (2): 1–40.
 <a href="https://doi.org/10.18637/jss.v116.i02" class="external-link">https://doi.org/10.18637/jss.v116.i02</a>.

@@ -6,17 +6,18 @@ Author: Robin Denz
 
 `icenSCCS` is a small R Package implementing an extension to the
 Self-Controlled Case Series design, which allows users to supply
-interval-censored data. This may be very useful, when the exposure times
-are known exactly, but the event times are only known to be in specific
-intervals. An example is the estimation of vaccine-safety using German
-health claims data. Here, the exact timings of vaccinations are
-recorded, but possible outcomes such as disease diagnosis, are only
-recorded semi-quarterly in the outpatient setting. Importantly, the
-method retains all attributes of the standard SCCS method. For example,
-the method still automatically adjusts for all time-invariant
-confounders. The package supports constant, piecewise constant and
-smooth baseline hazard. The latter is achieved using M-spline modelling.
-The extension is described in detail in the associated paper.
+interval-censored data (Denz & Timmesfeld 2026). This may be very
+useful, when the exposure times are known exactly, but the event times
+are only known to be in specific intervals. An example is the estimation
+of vaccine-safety using German health claims data. Here, the exact
+timings of vaccinations are recorded, but possible outcomes such as
+disease diagnosis, are only recorded semi-quarterly in the outpatient
+setting. Importantly, the method retains all attributes of the standard
+SCCS method. For example, the method still automatically adjusts for all
+time-invariant confounders. The package supports constant, piecewise
+constant and smooth baseline hazard. The latter is achieved using
+M-spline modelling. The extension is described in detail in the
+associated paper.
 
 ## Installation
 
@@ -139,13 +140,15 @@ method:
 plot(fit, time_grid=0:1000)
 ```
 
-![](reference/figures/README-unnamed-chunk-6-1.png)
+![](reference/figures/README-unnamed-chunk-7-1.png)
 
 ## Citation
 
 If you use this package, please cite the associated article:
 
-PAPER TO BE ADDED
+Robin Denz und Nina Timmesfeld (2026). “Self-Controlled Case Series with
+Interval-Censored Events”. arXiv preprint. doi:
+10.48550/arXiv.2612.34282
 
 ## License
 

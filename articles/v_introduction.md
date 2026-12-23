@@ -5,13 +5,13 @@
 In this small vignette, we introduce the `icenSCCS` package, which can
 be used to apply the self-controlled case series (SCCS) design,
 originally introduced by Farrington (1995) and extended to
-interval-censored data by Denz et al. (20XX). In the SCCS design,
-individuals are used as their own controls over time. More precisely,
-the time in a risk period after some exposure is compared to the
-remaining time within each individual. This has the nice effect that all
-confounders that do not vary over time are automatically adjusted for,
-even if they are unmeasured or even unknown. More details on the method
-are given in Farrington et al. (2018).
+interval-censored data by Denz and Timmesfeld (2026a). In the SCCS
+design, individuals are used as their own controls over time. More
+precisely, the time in a risk period after some exposure is compared to
+the remaining time within each individual. This has the nice effect that
+all confounders that do not vary over time are automatically adjusted
+for, even if they are unmeasured or even unknown. More details on the
+method are given in Farrington et al. (2018).
 
 The usual SCCS methods assume that the exact time of the events is
 known. This is not always the case. In health claims data, for example,
@@ -88,7 +88,8 @@ then be used to maximize the resulting full likelihood (Nocedal and
 Wright 2006). The package uses
 [`optim()`](https://rdrr.io/r/stats/optim.html) internally. Specific
 likelihood equations and how time-varying baseline hazards are handled
-is explained in detail in the associated paper (Denz 20XX).
+is explained in detail in the associated paper (Denz and Timmesfeld
+2026a).
 
 ## Illustrative Examples
 
@@ -104,7 +105,7 @@ set.seed(2134)
 ldata <- sim_example_data(n=10000, irr=2.4, risk_period=30, max_t=1080)
 ```
 
-This function uses the `simDAG` R package (Denz and Timmesfeld 2026) to
+This function uses the `simDAG` R package (Denz and Timmesfeld 2026b) to
 simulate data according to a suitable event process that fulfills all
 required assumptions. It includes a time-invariant confounder $`U`$,
 which has a causal effect on both the event intensity and the exposure,
@@ -552,7 +553,11 @@ paper associated with this package is currently under review.
 
 ## References
 
-Denz, Robin, and Nina Timmesfeld. 2026. “Simulating Complex
+Denz, Robin, and Nina Timmesfeld. 2026a. *Self-Controlled Case Series
+with Interval-Censored Events*. arXiv Preprint.
+<https://doi.org/10.48550/arXiv.2612.34282>.
+
+Denz, Robin, and Nina Timmesfeld. 2026b. “Simulating Complex
 Cross-Sectional and Longitudinal Data Using the simDAG r Package.”
 *Journal of Statistical Software* 116 (2): 1–40.
 <https://doi.org/10.18637/jss.v116.i02>.

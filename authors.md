@@ -7,16 +7,18 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/RobinDenz1/icenSCCS/blob/main/DESCRIPTION)
+[`inst/CITATION`](https://github.com/RobinDenz1/icenSCCS/blob/main/inst/CITATION)
 
-Denz R (2026). *icenSCCS: Self-Controlled Case Series with
-Interval-Censored Events*. R package version 0.1.0,
-<https://github.com/RobinDenz1/icenSCCS>.
+Denz R, Timmesfeld N (2026). “Self-Controlled Case Series with
+Interval-Censored Events.”
+[doi:10.48550/arXiv.2612.34282](https://doi.org/10.48550/arXiv.2612.34282).
+2612.34282.
 
-    @Manual{,
-      title = {icenSCCS: Self-Controlled Case Series with Interval-Censored Events},
-      author = {Robin Denz},
+    @Misc{,
+      title = {Self-Controlled Case Series with Interval-Censored Events},
+      author = {Robin Denz and Nina Timmesfeld},
       year = {2026},
-      note = {R package version 0.1.0},
-      url = {https://github.com/RobinDenz1/icenSCCS},
+      eprint = {2612.34282},
+      archive = {arXiv},
+      doi = {10.48550/arXiv.2612.34282},
     }
