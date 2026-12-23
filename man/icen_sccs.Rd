@@ -81,7 +81,7 @@ The individual likelihood contribution can then be defined as:
 
 \deqn{L_i(\beta) = \displaystyle \prod_{j = 1}^{K_i} \frac{\displaystyle \int_{G_{ij}}^{H_{ij}} \lambda_i(t) dt}{\displaystyle \int_{0}^{\mathcal{T}_i} \lambda_i(t) dt}.}
 
-Under some assumptions, the required integrals can be calculated directly from the data. The concrete equations and how time-varying baseline hazards are handled is explained in detail in the associated paper.
+Under some assumptions, the required integrals can be calculated directly from the data. The concrete equations and how time-varying baseline hazards are handled is explained in detail in the associated paper (Denz & Timmesfeld 2026).
 }
 \author{
 Robin Denz
@@ -114,6 +114,8 @@ If \code{conf_int=FALSE}, all objects associated with statistical inference (con
 \code{\link[icenSCCS]{sim_example_data}}
 }
 \references{
+Robin Denz und Nina Timmesfeld (2026). "Self-Controlled Case Series with Interval-Censored Events". arXiv preprint. doi: 10.48550/arXiv.2612.34282
+
 Farrington, C. Paddy (1995). "Relative Incidence Estimation from Case Series for Vaccine Safety Evaluation". In: Biometrics 51.1, pp. 228–235. doi: 10.2307/2533328.
 
 Farrington, Paddy, Heather Whitaker, and Yonas Ghebremichael Weldeselassie (2018). Self-Controlled Case Series Studies: A Modelling Guide with R. Boca Raton: CRC Press.

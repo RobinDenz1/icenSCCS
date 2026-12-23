@@ -7,6 +7,7 @@ Maintainer: Robin Denz <robin.denz@rub.de>
 Description: Extends the self-controlled case series (SCCS) design to allow interval-censored events.
 	Includes built-in support for constant baseline hazards, piece-wise constant baseline hazards and
 	smooth M-spline based approximations of smooth baseline hazards.
+	See Denz & Timmesfeld (2026) <doi:10.48550/arXiv.2612.34282> for more information.
 License: GPL (>= 3)
 URL: https://github.com/RobinDenz1/icenSCCS,
     https://robindenz1.github.io/icenSCCS/

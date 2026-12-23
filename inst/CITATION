@@ -1,0 +1,14 @@
+
+bibentry(bibtype = "Misc",
+  title        = "Self-Controlled Case Series with Interval-Censored Events",
+  author       = c(person(given = "Robin",
+                          family = "Denz",
+                          email = "robin.denz@rub.de"),
+                   person(given = "Nina",
+                          family = "Timmesfeld")),
+  year         = "2026",
+  eprint       = "2612.34282",
+  archive      = "arXiv",
+  doi          = "10.48550/arXiv.2612.34282",
+  header       = "To cite icenSCCS in publications use:"
+)

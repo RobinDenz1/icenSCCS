@@ -24,7 +24,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-In this small vignette, we introduce the `icenSCCS` package, which can be used to apply the self-controlled case series (SCCS) design, originally introduced by @Farrington1995 and extended to interval-censored data by Denz et al. (20XX). In the SCCS design, individuals are used as their own controls over time. More precisely, the time in a risk period after some exposure is compared to the remaining time within each individual. This has the nice effect that all confounders that do not vary over time are automatically adjusted for, even if they are unmeasured or even unknown. More details on the method are given in @Farrington2018.
+In this small vignette, we introduce the `icenSCCS` package, which can be used to apply the self-controlled case series (SCCS) design, originally introduced by @Farrington1995 and extended to interval-censored data by @Denz2026a. In the SCCS design, individuals are used as their own controls over time. More precisely, the time in a risk period after some exposure is compared to the remaining time within each individual. This has the nice effect that all confounders that do not vary over time are automatically adjusted for, even if they are unmeasured or even unknown. More details on the method are given in @Farrington2018.
 
 The usual SCCS methods assume that the exact time of the events is known. This is not always the case. In health claims data, for example, we often only know that an event happened during a specific quarter. In this case, we know that the event happened during a specific *interval*, defined by a start and stop date. This is called interval-censoring [@Sun2006]. This package uses an adapted likelihood to support such interval-censored events in the SCCS design.
 
@@ -72,7 +72,7 @@ $$
 \lambda_i(t) = \delta_i \, \lambda_0(t) \, \exp\{\beta A_i(t)\},
 $$
 
-where $\delta_i$ captures all individual-level effects that do not vary over time, $\lambda_0(t)$ is a common baseline hazard and $A_i(t)$ is a risk period indicator, the required integrals can be calculated directly from the data. Numerical optimization techniqes may then be used to maximize the resulting full likelihood [@Nocedal2006]. The package uses `optim()` internally. Specific likelihood equations and how time-varying baseline hazards are handled is explained in detail in the associated paper (Denz 20XX).
+where $\delta_i$ captures all individual-level effects that do not vary over time, $\lambda_0(t)$ is a common baseline hazard and $A_i(t)$ is a risk period indicator, the required integrals can be calculated directly from the data. Numerical optimization techniqes may then be used to maximize the resulting full likelihood [@Nocedal2006]. The package uses `optim()` internally. Specific likelihood equations and how time-varying baseline hazards are handled is explained in detail in the associated paper [@Denz2026a].
 
 # Illustrative Examples
 
